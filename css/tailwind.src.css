@@ -1,0 +1,4 @@
+/* Quelle für css/tailwind.css. Neu bauen mit: npm run build:css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

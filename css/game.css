@@ -1,0 +1,81 @@
+/* Lokale Schriften (SIL Open Font License, siehe fonts/) */
+@font-face { font-family: 'Fredoka'; font-weight: 400; font-display: swap; src: url('../fonts/fredoka-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fredoka'; font-weight: 600; font-display: swap; src: url('../fonts/fredoka-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fredoka'; font-weight: 700; font-display: swap; src: url('../fonts/fredoka-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fredoka'; font-weight: 400; font-display: swap; unicode-range: U+0100-02AF, U+1E00-1EFF; src: url('../fonts/fredoka-latin-ext-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fredoka'; font-weight: 600; font-display: swap; unicode-range: U+0100-02AF, U+1E00-1EFF; src: url('../fonts/fredoka-latin-ext-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fredoka'; font-weight: 700; font-display: swap; unicode-range: U+0100-02AF, U+1E00-1EFF; src: url('../fonts/fredoka-latin-ext-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-weight: 700; font-display: swap; src: url('../fonts/orbitron-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Orbitron'; font-weight: 900; font-display: swap; src: url('../fonts/orbitron-latin-900-normal.woff2') format('woff2'); }
+
+body {
+    height: 100vh;
+    height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    font-family: 'Fredoka', sans-serif;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+    background-color: #111827;
+}
+input {
+    user-select: text;
+    -webkit-user-select: text;
+}
+.font-arcade {
+    font-family: 'Orbitron', sans-serif;
+}
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+/* Buttons im Arcade-Stil */
+.arcade-btn {
+    background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+    border: 3px solid #fca5a5;
+    box-shadow: 0 6px 0 #7f1d1d, 0 10px 15px rgba(0,0,0,0.4);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.arcade-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #7f1d1d, 0 4px 6px rgba(0,0,0,0.4);
+}
+/* Kein backdrop-filter über dem Canvas: der kostet auf Handys in jedem Bild Rechenzeit */
+.control-btn {
+    background: rgba(31, 41, 55, 0.82);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 4px 0 rgba(0,0,0,0.5);
+    transition: transform 0.05s;
+    touch-action: none;
+}
+.control-btn.active {
+    transform: scale(0.92) translateY(2px);
+    background: rgba(239, 68, 68, 0.85);
+    border-color: #fff;
+}
+/* Tastatur-Hinweise sind auf Touch-Geräten überflüssig */
+@media (pointer: coarse) {
+    .kbd-hint { display: none; }
+}
+@keyframes pulse-fast {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+}
+.danger-pulse {
+    animation: pulse-fast 0.4s infinite;
+}
+@keyframes loader-bounce {
+    0%, 100% { transform: translateY(0px) rotate(-2deg); }
+    50% { transform: translateY(-8px) rotate(2deg); }
+}
+.loader-car-bounce {
+    animation: loader-bounce 0.75s ease-in-out infinite;
+}
+/* HUD-Texte ohne Hintergrund bleiben vor hellem Himmel lesbar */
+.hud-outline {
+    text-shadow: 0 1px 2px rgba(3, 7, 18, 0.9), 0 0 4px rgba(3, 7, 18, 0.7);
+}
