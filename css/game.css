@@ -86,3 +86,9 @@ canvas {
     bottom: 0;
     left: 0;
 }
+
+/* WebViews vor Chrome 88 kennen :where() nicht und verwerfen damit Tailwinds Grundregel für Knöpfe */
+button {
+    background-color: transparent;
+    background-image: none;
+}

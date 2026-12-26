@@ -5,7 +5,7 @@ Arcade-Balance-Racer: Bob sitzt auf dem Autodach, du lenkst und hältst ihn im G
 
 ## Spielen
 
-**Android:** [`release/BobsCarRide-1.1.0.apk`](release/BobsCarRide-1.1.0.apk) aufs Handy laden, öffnen und die Installation aus dieser Quelle erlauben. Ab Android 7.0.
+**Android:** [`release/BobsCarRide-1.1.0.apk`](release/BobsCarRide-1.1.0.apk) aufs Handy laden, öffnen und die Installation aus dieser Quelle erlauben. Ab Android 7.0, die „Android System WebView“ sollte aktuell sein (getestet ab Version 83).
 
 **Browser:** `index.html` öffnen. Es ist kein Server und kein Build nötig, auch GitHub Pages funktioniert direkt.
 

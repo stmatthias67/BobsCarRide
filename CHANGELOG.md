@@ -65,3 +65,9 @@ Erfolgsquote eines simulierten Spielers mit 220 ms Reaktionszeit (30 bis 40 Vers
 | 40 | 0 % → 77 % | 0 % → 20 % | 0 % → 0 % |
 
 Level 40 auf „Schwer“ ist mit 50 ms Reaktionszeit in 17 % der Versuche schaffbar.
+
+### Test auf Android
+
+Geprüft im Android-11-Emulator mit WebView 83, bei 1080×2280 und 720×1280 Pixeln: Installation, Start ohne Internet, Menü, Lenken per Touch, Boni, Pause über die Zurück-Taste, automatische Pause beim Wechsel zum Startbildschirm, Spielstand nach hartem Beenden der App.
+
+Nicht geprüft: echte Handys, Ton, Vibration und die Bildrate. Der Emulator lief ohne Hardware-Beschleunigung und erlaubt dazu keine Aussage.
