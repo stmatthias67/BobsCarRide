@@ -1,0 +1,87 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Signierdaten liegen bewusst nicht im Repository (siehe README, Abschnitt "Signieren")
+def keystoreFile = rootProject.file('keystore.properties')
+def keystore = new Properties()
+if (keystoreFile.exists()) {
+    keystoreFile.withInputStream { keystore.load(it) }
+}
+
+android {
+    namespace 'io.github.bobscarride'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.bobscarride'
+        minSdk 24
+        targetSdk 35
+        versionCode 2
+        versionName '1.1.0'
+    }
+
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            release {
+                storeFile rootProject.file(keystore['storeFile'])
+                storePassword keystore['storePassword']
+                keyAlias keystore['keyAlias']
+                keyPassword keystore['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            // Ohne eigenen Schlüssel entsteht eine mit dem Debug-Schlüssel signierte, installierbare APK
+            signingConfig keystoreFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Das Spiel liegt im Hauptverzeichnis des Repositorys und wird bei jedem Build übernommen
+abstract class CopyGameTask extends DefaultTask {
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getSources()
+
+    @Internal
+    abstract DirectoryProperty getGameDir()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @Inject
+    abstract FileSystemOperations getFs()
+
+    @TaskAction
+    void copyGame() {
+        fs.sync {
+            from(gameDir) {
+                include 'index.html', 'css/*.css', 'js/*.js', 'fonts/*'
+                exclude 'css/tailwind.src.css'
+            }
+            into outputDir
+        }
+    }
+}
+
+def gameRoot = rootProject.layout.projectDirectory.dir('..')
+def copyGame = tasks.register('copyGame', CopyGameTask) {
+    sources.from(gameRoot.file('index.html'), gameRoot.dir('css'), gameRoot.dir('js'), gameRoot.dir('fonts'))
+    gameDir = gameRoot
+}
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(copyGame) { it.outputDir }
+    }
+}
