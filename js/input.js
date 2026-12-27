@@ -112,7 +112,7 @@ function closeTopWindow() {
 }
 
 function updateMuteIcon() {
-    muteIcon.textContent = sfx.muted ? '🔇' : '🔊';
+    showText(muteIcon, sfx.muted ? '🔇' : '🔊');
 }
 
 muteBtn.addEventListener('click', () => {

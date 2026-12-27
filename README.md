@@ -5,7 +5,7 @@ Arcade-Balance-Racer: Bob sitzt auf dem Autodach, du lenkst und hältst ihn im G
 
 ## Spielen
 
-**Android:** [`release/BobsCarRide-1.2.0.apk`](release/BobsCarRide-1.2.0.apk) aufs Handy laden, öffnen und die Installation aus dieser Quelle erlauben. Ab Android 7.0, die „Android System WebView“ sollte aktuell sein (getestet ab Version 83).
+**Android:** [`release/BobsCarRide-1.3.0.apk`](release/BobsCarRide-1.3.0.apk) aufs Handy laden, öffnen und die Installation aus dieser Quelle erlauben. Ab Android 7.0, die „Android System WebView“ sollte aktuell sein (getestet ab Version 83).
 
 **Browser:** `index.html` öffnen. Es ist kein Server und kein Build nötig, auch GitHub Pages funktioniert direkt.
 
@@ -16,6 +16,8 @@ Arcade-Balance-Racer: Bob sitzt auf dem Autodach, du lenkst und hältst ihn im G
 | Pause | ⏸ oder Zurück-Taste | Esc oder P |
 
 Tasten, Empfindlichkeit, Lautstärke, Vibration und Schriftgröße lassen sich in den Einstellungen ändern.
+
+Ganz oben in den Einstellungen steht der Schalter **Ruhiges Design**: dunkles Asphaltgrau mit Signalgelb, sachliche Texte ohne Emojis, die Balance als Wasserwaage und gedämpfte Farben für Himmel, Straße und Landschaft. Er wirkt sofort, auch in der Pause, und lässt sich jederzeit zurücknehmen.
 
 | Modus | Ziel |
 | --- | --- |
@@ -30,10 +32,13 @@ Tasten, Empfindlichkeit, Lautstärke, Vibration und Schriftgröße lassen sich i
 ```
 index.html          Oberfläche (HUD, Menüs, Overlays)
 css/game.css        eigene Styles und Schriften
+css/calm.css        ruhiges Design, wirkt nur mit der Klasse „calm“ am <html>
 css/tailwind.css    generiert, nicht von Hand ändern
 js/config.js        Schwierigkeit, Level, Shop, Balancing
 js/i18n.js          Texte in 8 Sprachen
 js/i18n-extra.js    Texte für Modi, Erfolge und Einstellungen
+js/i18n-calm.js     Texte für das ruhige Design
+js/calm.js          ruhiges Design: Umschalten, Symbole, Landschaftsfarben
 js/state.js         Spielzustand
 js/audio.js         Web-Audio-Synthesizer
 js/storage.js       Spielstand
@@ -84,5 +89,5 @@ Für ein Update zusätzlich `versionCode` und `versionName` in `android/app/buil
 
 ## Lizenzen
 
-Die Schriften Fredoka und Orbitron stehen unter der SIL Open Font License, siehe `fonts/`.
+Die Schriften Fredoka, Orbitron und Bricolage Grotesque stehen unter der SIL Open Font License, die Linien-Symbole von Lucide unter der ISC-Lizenz, siehe `fonts/`. Das ruhige Design folgt den Regeln von [unslop](https://github.com/heydamir/unslop) von Damir Sokolovsky (@heydamir), CC BY 4.0.
 Alle Änderungen stehen in [`CHANGELOG.md`](CHANGELOG.md).

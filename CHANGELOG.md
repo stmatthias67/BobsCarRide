@@ -1,5 +1,15 @@
 # Änderungen
 
+## 1.3.0
+
+- **Ruhiges Design**: neuer Schalter ganz oben in den Einstellungen, anfangs aus. Er wirkt sofort, auch in der Pause, und beim Ausschalten kommt das bisherige Aussehen unverändert zurück
+  - Asphaltgrau mit Signalgelb, eine Schrift, Linien-Symbole statt Emojis, sachliche Texte in allen 8 Sprachen
+  - Die Balance-Anzeige ist eine Wasserwaage: Die Luftblase gehört zwischen die beiden Striche
+  - Bob steht groß im Startmenü, der Shop zeigt gezeichnete Bilder von Autos und Skins
+  - Himmel, Straße und Landschaft in gedämpften Farben. Bob, Autos und Hindernisse bleiben kräftig
+- Spielregeln, Level und Spielstand sind in beiden Designs gleich
+- „Zurücksetzen“ in den Einstellungen lässt das gewählte Design, wie es ist
+
 ## 1.2.0
 
 ### Neue Inhalte

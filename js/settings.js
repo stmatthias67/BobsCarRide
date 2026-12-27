@@ -16,6 +16,7 @@ let settings = createSettings();
 
 function createSettings() {
     return {
+        calm: false,
         musicVolume: 1,
         sfxVolume: 1,
         vibration: true,
@@ -31,6 +32,7 @@ function loadSettings(saved) {
     settings = createSettings();
     if (saved && typeof saved === 'object') {
         const inRange = (v, min, max, fallback) => (Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fallback);
+        settings.calm = saved.calm === true;
         settings.musicVolume = inRange(saved.musicVolume, 0, 1, 1);
         settings.sfxVolume = inRange(saved.sfxVolume, 0, 1, 1);
         settings.vibration = saved.vibration !== false;
@@ -58,11 +60,12 @@ window.addEventListener('resize', fitHudToScreen);
 
 function applySettings() {
     document.documentElement.style.fontSize = `${16 * settings.fontScale}px`;
+    applyDesign();
     fitHudToScreen();
     sfx.applyVolumes();
     setTiltListening(settings.tilt);
-    document.getElementById('btnLeftKey').textContent = `${settings.keys.left.label} / ◀`;
-    document.getElementById('btnRightKey').textContent = `${settings.keys.right.label} / ▶`;
+    document.getElementById('btnLeftKey').textContent = isCalm() ? settings.keys.left.label : `${settings.keys.left.label} / ◀`;
+    document.getElementById('btnRightKey').textContent = isCalm() ? settings.keys.right.label : `${settings.keys.right.label} / ▶`;
     document.getElementById('btnBalLeftKey').textContent = settings.keys.balLeft.label;
     document.getElementById('btnBalRightKey').textContent = settings.keys.balRight.label;
 }
@@ -189,9 +192,10 @@ function renderSettings() {
         </div>`;
     const tiltHint = settings.tilt && !tiltSeen ? t.tiltNone : t.tiltInfo;
 
-    document.getElementById('settingsTitle').textContent = `⚙️ ${t.setTitle}`;
+    showText(document.getElementById('settingsTitle'), `⚙️ ${t.setTitle}`);
     document.getElementById('closeSettingsBtn').textContent = t.shopCloseBtn;
-    body.innerHTML = `
+    body.innerHTML = plainHTML(`
+        ${toggle('calm', t.setCalm, settings.calm, t.calmInfo)}
         ${slider('musicVolume', `🎵 ${t.setMusic}`, 0, 1)}
         ${slider('sfxVolume', `🔊 ${t.setSfx}`, 0, 1)}
         ${toggle('vibration', `📳 ${t.setVibration}`, settings.vibration)}
@@ -212,7 +216,7 @@ function renderSettings() {
                     <button type="button" data-key="${action}" class="min-w-[6rem] px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer border ${capturingAction === action ? 'bg-amber-500 text-gray-950 border-yellow-200' : 'bg-gray-800 text-white border-white/20'}">${capturingAction === action ? t.keyPress : escapeHTML(settings.keys[action].label)}</button>
                 </div>`).join('')}
         </div>
-        <button type="button" data-reset class="w-full mt-1 py-2 rounded-xl bg-gray-800 border border-white/20 text-sm font-bold text-gray-200 cursor-pointer">↩️ ${t.setReset}</button>`;
+        <button type="button" data-reset class="w-full mt-1 py-2 rounded-xl bg-gray-800 border border-white/20 text-sm font-bold text-gray-200 cursor-pointer">↩️ ${t.setReset}</button>`);
     body.scrollTop = scroll;
 }
 
@@ -238,7 +242,9 @@ document.getElementById('settingsBody').addEventListener('click', (e) => {
         toggleTilt();
         return;
     }
-    if (toggle === 'vibration') {
+    if (toggle === 'calm') {
+        settings.calm = !settings.calm;
+    } else if (toggle === 'vibration') {
         settings.vibration = !settings.vibration;
         vibrate(60);
     } else if (font) {
@@ -248,11 +254,13 @@ document.getElementById('settingsBody').addEventListener('click', (e) => {
         renderSettings();
         return;
     } else if ('reset' in btn.dataset) {
-        settings = createSettings();
+        // Das Design ist keine Feineinstellung und bleibt beim Zurücksetzen, wie es ist
+        settings = Object.assign(createSettings(), { calm: settings.calm });
     }
     sfx.playClick(640);
     saveSettings();
     renderSettings();
+    if (toggle === 'calm') refreshDesign();
 });
 
 function openSettings() {

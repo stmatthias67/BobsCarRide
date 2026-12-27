@@ -15,9 +15,10 @@ let statsTimer = 0;
 // Schreibt nur ins DOM, wenn sich der Wert wirklich geändert hat (spart Layout pro Frame)
 function setText(el, value) {
     const text = String(value);
-    if (el && el._lastText !== text) {
+    if (el && (el._lastText !== text || el._lastCalm !== isCalm())) {
         el._lastText = text;
-        el.textContent = text;
+        el._lastCalm = isCalm();
+        showText(el, text);
     }
 }
 
@@ -59,7 +60,7 @@ function initScenery() {
 }
 
 function addFloatingText(text, x, y, color = '#ffffff') {
-    floatingTexts.push({ text, x, y, vy: -65, life: 1.0, color });
+    floatingTexts.push({ text: uiText(text), x, y, vy: -65, life: 1.0, color });
 }
 
 function addParticle(particle) {
@@ -78,6 +79,15 @@ function spawnParticles(x, y, color, count = 8) {
             life: 0.6 + Math.random() * 0.4
         });
     }
+}
+
+function showGoal() {
+    const cfg = activeLevelCfg;
+    const isWeightGoal = cfg.goalType === 'weight';
+    setText(goalTypeIcon, isFreeMode ? '♾️' : isWeightGoal ? '🍔' : '🏁');
+    setText(targetDistDisplay, isFreeMode ? '∞' : isWeightGoal ? cfg.targetWeight : cfg.targetDist);
+    setText(targetUnitDisplay, isWeightGoal ? 'kg' : 'm');
+    setText(hudZoneIcon, cfg.zoneIcon);
 }
 
 // --- SPIEL STARTEN ---
@@ -151,11 +161,7 @@ function beginGameSession(keepCampaignScore = false, mode = 'campaign') {
     road.windTarget = 0;
     road.windTimer = 3;
 
-    const isWeightGoal = cfg.goalType === 'weight';
-    setText(goalTypeIcon, isFreeMode ? '♾️' : isWeightGoal ? '🍔' : '🏁');
-    setText(targetDistDisplay, isFreeMode ? '∞' : isWeightGoal ? cfg.targetWeight : cfg.targetDist);
-    setText(targetUnitDisplay, isWeightGoal ? 'kg' : 'm');
-    setText(hudZoneIcon, cfg.zoneIcon);
+    showGoal();
 
     startScreen.classList.add('hidden');
     gameOverScreen.classList.add('hidden');
@@ -167,6 +173,8 @@ function beginGameSession(keepCampaignScore = false, mode = 'campaign') {
 
     resumeCountdown = 0;
     gameState = 'PLAYING';
+    // Im ruhigen Startmenü ist das Canvas kleiner als im Spiel
+    resizeCanvas();
     updateLiveTutorialUI();
     updateHUD();
     sfx.startEngine();
@@ -182,7 +190,7 @@ function startGame(keepCampaignScore = false, mode = 'campaign') {
     isStartingGame = true;
     const t = TRANSLATIONS[currentLang];
 
-    const titles = { free: t.loadingFree, survival: t.modeSurvival, timetrial: `${t.modeTrial} · Lv ${getTrialLevel()}`, daily: t.modeDaily };
+    const titles = { free: t.loadingFree, survival: t.modeSurvival, timetrial: isCalm() ? `${t.modeTrial}${calmComma()}${t.levelName(getTrialLevel())}` : `${t.modeTrial} · Lv ${getTrialLevel()}`, daily: t.modeDaily };
     showLoadingScreen(titles[mode] || t.loadingLevel(currentLevel), mode === 'timetrial' ? t.trialSub : t.loadingSub);
     setTimeout(() => setLoadingProgress(62), 90);
     setTimeout(() => {
@@ -254,12 +262,12 @@ function formatGoal(cfg) {
 }
 
 function showResult(emoji, title, sub, rows, buttonText) {
-    document.getElementById('levelCompleteEmoji').textContent = emoji;
+    showText(document.getElementById('levelCompleteEmoji'), isCalm() ? '' : emoji);
     document.getElementById('levelCompleteTitle').textContent = title;
     document.getElementById('levelCompleteSub').textContent = sub;
     ['lcScore', 'lcWeight', 'lcNext'].forEach((id, i) => {
         document.getElementById(`${id}Label`).textContent = rows[i][0];
-        document.getElementById(id === 'lcNext' ? 'lcNextTarget' : id).textContent = rows[i][1];
+        showText(document.getElementById(id === 'lcNext' ? 'lcNextTarget' : id), rows[i][1]);
     });
     document.getElementById('nextLevelStartBtn').textContent = buttonText;
 
@@ -346,7 +354,7 @@ function finishCampaignLevel() {
         [
             [t.lcScore, Math.floor(player.score)],
             [t.lcWeight, `${leonard.weight} kg`],
-            [t.lcNext, `Level ${nextLevel} ${nextCfg.zoneIcon} • ${formatGoal(nextCfg)}`]
+            [t.lcNext, isCalm() ? `${t.levelName(nextLevel)}${calmComma()}${uiText(formatGoal(nextCfg))}` : `Level ${nextLevel} ${nextCfg.zoneIcon} • ${formatGoal(nextCfg)}`]
         ],
         isFinalLevel ? t.playAgainAllBtn : t.nextLevelBtn
     );
@@ -1045,7 +1053,7 @@ function updateEffects(dt) {
 
 // --- HUD AKTUALISIEREN ---
 function getHudLabel(t) {
-    if (gameMode === 'free') return `♾️ FREE MODE • ${Math.floor(freeModeElapsed)}s`;
+    if (gameMode === 'free') return isCalm() ? `${t.modeFree}${calmComma()}${Math.floor(freeModeElapsed)} s` : `♾️ FREE MODE • ${Math.floor(freeModeElapsed)}s`;
     if (gameMode === 'survival') return `${'❤️'.repeat(survival.lives)}${'🖤'.repeat(SURVIVAL_LIVES - survival.lives)} ${survival.stage}`;
     if (gameMode === 'timetrial') return `⏱️ ${formatTime(trial.time, 1)}`;
     if (gameMode === 'daily') return `${t.modeDaily} ${DAILY_MODS[activeLevelCfg.mod].icon}`;
@@ -1087,11 +1095,16 @@ function updateHUD() {
     const zoneHalf = leonard.sweetWidth * SWEET_TOLERANCE * 44;
     const zoneCenter = 50 + leonard.sweetSpot * 44;
     setTransform(balanceSweetZone, `translateX(${(zoneCenter - zoneHalf).toFixed(2)}%) scaleX(${(zoneHalf * 2 / 100).toFixed(4)})`);
+    if (isCalm()) {
+        setTransform(levelMarkLeft, `translateX(${(zoneCenter - zoneHalf).toFixed(2)}%)`);
+        setTransform(levelMarkRight, `translateX(${(zoneCenter + zoneHalf).toFixed(2)}%)`);
+    }
 
     const inDanger = !isInSweetSpot() || Math.abs(leonard.balance) > 0.72;
     setText(balanceWarning, inDanger ? t.balanceWarn : t.balanceOk);
     if (balanceWarning._inDanger !== inDanger) {
         balanceWarning._inDanger = inDanger;
+        hud.classList.toggle('in-danger', inDanger);
         balanceWarning.classList.toggle('text-red-400', inDanger);
         balanceWarning.classList.toggle('danger-pulse', inDanger);
         balanceWarning.classList.toggle('text-yellow-300', !inDanger);

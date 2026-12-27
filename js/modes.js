@@ -265,7 +265,7 @@ function checkAchievements() {
         progress.achievements.push(a.id);
         addWalletPoints(a.reward);
         const t = TRANSLATIONS[currentLang];
-        showToast(`${a.icon} ${t.achUnlocked}`, `${t.ach[a.id]} · +${a.reward} ${t.ptsUnit}`);
+        showToast(isCalm() ? t.achUnlocked : `${a.icon} ${t.achUnlocked}`, `${t.ach[a.id]} · +${a.reward} ${t.ptsUnit}`);
         scheduleSave();
     }
 }
@@ -287,32 +287,32 @@ function nextToast() {
     toast.style.top = below ? `${Math.round(hud.getBoundingClientRect().bottom)}px` : '4px';
     toastTimer = next ? setTimeout(nextToast, 3000) : null;
     if (!next) return;
-    document.getElementById('toastTitle').textContent = next[0];
-    document.getElementById('toastText').textContent = next[1];
+    document.getElementById('toastTitle').textContent = uiText(next[0]);
+    document.getElementById('toastText').textContent = uiText(next[1]);
     sfx.playUnlock();
 }
 
 function renderAchievements() {
     const t = TRANSLATIONS[currentLang];
-    document.getElementById('achTitle').textContent = `🏅 ${t.achTitle} (${progress.achievements.length}/${ACHIEVEMENTS.length})`;
+    showText(document.getElementById('achTitle'), `🏅 ${t.achTitle} (${progress.achievements.length}/${ACHIEVEMENTS.length})`);
     document.getElementById('closeAchBtn').textContent = t.shopCloseBtn;
-    document.getElementById('achList').innerHTML = ACHIEVEMENTS.map((a) => {
+    document.getElementById('achList').innerHTML = uiHTML(ACHIEVEMENTS.map((a) => {
         const done = progress.achievements.includes(a.id);
         const value = done ? a.goal : Math.min(a.goal, Math.floor(a.value(progress.stats)));
         return `
-            <div class="p-2.5 rounded-2xl border flex items-center gap-3 ${done ? 'bg-emerald-950/50 border-emerald-400' : 'bg-gray-950/80 border-white/15'}">
-                <div class="text-2xl w-9 text-center shrink-0 ${done ? '' : 'grayscale opacity-60'}">${a.icon}</div>
+            <div class="ach-row p-2.5 rounded-2xl border flex items-center gap-3 ${done ? 'bg-emerald-950/50 border-emerald-400' : 'bg-gray-950/80 border-white/15'}">
+                <div class="ach-icon text-2xl w-9 text-center shrink-0 ${done ? '' : 'grayscale opacity-60'}">${isCalm() ? (done ? '✅' : '') : a.icon}</div>
                 <div class="min-w-0 flex-1">
                     <div class="text-sm font-bold text-white leading-tight">${escapeHTML(t.ach[a.id])}</div>
                     <div class="flex items-center justify-between text-[0.6875rem] text-gray-300 mt-0.5">
-                        <span>${done ? '✅' : `${value} / ${a.goal}`}</span><span class="text-yellow-400 font-bold">+${a.reward}</span>
+                        <span>${done && !isCalm() ? '✅' : `${value} / ${a.goal}`}</span><span class="text-yellow-400 font-bold">+${a.reward}</span>
                     </div>
                     <div class="w-full h-1.5 bg-gray-800 rounded-full overflow-hidden mt-1">
                         <div class="h-full bg-emerald-400" style="width: ${(100 * value / a.goal).toFixed(0)}%"></div>
                     </div>
                 </div>
             </div>`;
-    }).join('');
+    }).join(''));
 }
 
 // --- MODUS-KNÖPFE IM MENÜ ---
@@ -320,7 +320,7 @@ function updateModeButtons() {
     const t = TRANSLATIONS[currentLang];
     const set = (id, title, sub) => {
         document.getElementById(`${id}Title`).textContent = title;
-        document.getElementById(`${id}Sub`).textContent = sub;
+        showText(document.getElementById(`${id}Sub`), sub);
     };
     const { stats, daily, survival: best } = progress;
     const today = getDailyConfig();
@@ -329,10 +329,11 @@ function updateModeButtons() {
 
     set('freeMode', t.modeFree, stats.freeSeconds ? `${t.best}: ${Math.floor(stats.freeSeconds)}s` : t.modeFreeSub);
     set('survivalMode', t.modeSurvival, best.stage ? `${t.best}: ${t.stage(best.stage)}` : t.modeSurvivalSub);
+    const trialLevel = isCalm() ? t.levelName(getTrialLevel()) : `Lv ${getTrialLevel()}`;
     set('trialMode', t.modeTrial, trialBest
-        ? `Lv ${getTrialLevel()} · ${getMedal(getTrialConfig(), trialBest)} ${formatTime(trialBest)}`
-        : `Lv ${getTrialLevel()} · ${t.modeTrialSub}`);
+        ? `${trialLevel} · ${getMedal(getTrialConfig(), trialBest)} ${formatTime(trialBest)}`
+        : `${trialLevel} · ${t.modeTrialSub}`);
     set('dailyMode', t.modeDaily, `${daily.lastDone === getDayKey() ? '✅ ' : ''}${today.zoneIcon} ${DAILY_MODS[today.mod].icon} ${t.dailyMods[today.mod]}${streak ? ` · 🔥${streak}` : ''}`);
-    document.getElementById('openAchBtn').textContent = `🏅 ${t.achTitle} ${progress.achievements.length}/${ACHIEVEMENTS.length}`;
-    document.getElementById('openSettingsBtn').textContent = `⚙️ ${t.setTitle}`;
+    showText(document.getElementById('openAchBtn'), `🏅 ${t.achTitle} ${progress.achievements.length}/${ACHIEVEMENTS.length}`);
+    showText(document.getElementById('openSettingsBtn'), `⚙️ ${t.setTitle}`);
 }

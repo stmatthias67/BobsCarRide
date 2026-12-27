@@ -477,6 +477,142 @@ const tests = {
         assert.deepEqual(wide, []);
     },
 
+    async 'ruhiges Design: Schalter wirkt sofort, bleibt gespeichert und lässt sich restlos zurücknehmen'(page) {
+        const snapshot = () => page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+            closeSettings();
+            toggleLangMenu(false);
+            redrawPreviewCanvas();
+            document.querySelectorAll('[style=""]').forEach((el) => el.removeAttribute('style'));
+            const look = [...document.querySelectorAll('body, body *')].map((el) => {
+                const c = getComputedStyle(el);
+                return [c.color, c.backgroundColor, c.backgroundImage, c.fontFamily, c.fontSize, c.fontWeight, c.borderRadius, c.padding, c.display, c.boxShadow].join('|');
+            });
+            return { html: document.body.innerHTML, look, title: document.title, picture: canvas.toDataURL() };
+        });
+        const flip = async () => {
+            await page.evaluate(() => openSettings());
+            await page.click('[data-toggle="calm"]');
+            await page.waitForTimeout(250);
+        };
+        await page.evaluate(() => { openSettings(); closeSettings(); saveSettings(); });
+        const before = await snapshot();
+        await flip();
+        assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('autoRiderLocalSaveV1')).settings.calm), true);
+        const calm = await snapshot();
+        assert.notEqual(calm.picture, before.picture);
+        assert.notDeepEqual(calm.look, before.look);
+
+        await flip();
+        const after = await snapshot();
+        const oldLines = before.html.split('\n');
+        assert.deepEqual(after.html.split('\n').filter((line, i) => line !== oldLines[i]), []);
+        assert.deepEqual(after.look, before.look);
+        assert.equal(after.title, before.title);
+        assert.equal(after.picture, before.picture);
+        assert.equal(await page.evaluate(() => document.documentElement.className), '');
+
+        await flip();
+        await page.reload();
+        await page.waitForFunction(() => document.getElementById('loadingScreen').classList.contains('hidden'));
+        assert.deepEqual(await page.evaluate(() => [settings.calm, document.documentElement.className, TRANSLATIONS.de.startLevelBtn(1)]), [true, 'calm', 'Tutorial starten']);
+    },
+
+    async 'ruhiges Design: Umschalten in der Pause ändert die Anzeige, nicht die Fahrt'(page) {
+        const r = await page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+            const run = () => JSON.stringify([player, leonard, road, entities, gameMode, currentLevel, combo]);
+            const badge = () => [comboBadge.innerHTML, hudLevelLabel.textContent, balanceControlHint.textContent, muteIcon.innerHTML].join('|');
+            unlockedLevel = 9; currentLevel = 8;
+            beginGameSession();
+            combo.count = 6; combo.timer = 4; player.score = 321;
+            for (let i = 0; i < 40; i++) update(1 / 60);
+            updateHUD();
+            pauseGame();
+            openSettings();
+            const [run1, hud1, size1] = [run(), badge(), [view.w, view.h]];
+            const press = () => document.querySelector('[data-toggle="calm"]').click();
+            press();
+            const [run2, hud2, size2] = [run(), badge(), [view.w, view.h]];
+            press();
+            return { run1, run2, run3: run(), hud1, hud2, hud3: badge(), size1, size2, state: gameState };
+        });
+        assert.equal(r.run1, r.run2);
+        assert.equal(r.run1, r.run3);
+        assert.notEqual(r.hud1, r.hud2);
+        assert.equal(r.hud1, r.hud3);
+        assert.deepEqual(r.size1, r.size2);
+        assert.equal(r.state, 'PAUSED');
+    },
+
+    async 'ruhiges Design: in keiner Sprache Emojis, Ausrufezeichen oder überstehende Knöpfe'(page) {
+        await page.setViewportSize({ width: 360, height: 640 });
+        const found = await page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+            settings.calm = true; settings.fontScale = 1.3; saveSettings(); refreshDesign();
+            const out = [];
+            const bad = /[\u{1F000}-\u{1FAFF}\u{2300}-\u{23FF}\u{25A0}-\u{27BF}\u{2B00}-\u{2BFF}\uE000!！¡]|undefined|\p{Lu}{5,}/u;
+            const check = (label) => {
+                // Der Autoname LFA V10 und Ähnliches steht so im Shop; geprüft werden Wörter ab fünf Großbuchstaben
+                document.body.innerText.split('\n').filter((line) => bad.test(line)).forEach((line) => out.push(`${label}: ${line}`));
+                document.querySelectorAll('button, #hud > * > *').forEach((el) => {
+                    const r = el.getBoundingClientRect();
+                    if (r.width && (r.right > 361 || r.left < -1)) out.push(`${label}: ${el.id || el.textContent.trim().slice(0, 20)} ${Math.round(r.left)}–${Math.round(r.right)}`);
+                });
+                floatingTexts.filter((f) => bad.test(f.text)).forEach((f) => out.push(`${label}: ${f.text}`));
+            };
+            for (const lang of Object.keys(TRANSLATIONS)) {
+                setLanguage(lang);
+                const t = TRANSLATIONS[lang];
+                check(`${lang} Menü`);
+                openSettings(); check(`${lang} Einstellungen`); closeSettings();
+                document.getElementById('openAchBtn').click(); check(`${lang} Erfolge`); closeAchievements();
+                ['cars', 'skins'].forEach((tab) => {
+                    document.getElementById('openShopBtn').click();
+                    activeShopTab = tab; renderShopModal(); check(`${lang} Shop`);
+                    closeShop();
+                });
+                showToast(`🏁 ${t.achUnlocked}`, `${t.ach.coins} · +5 ${t.ptsUnit}`);
+                unlockedLevel = 30;
+                for (const mode of ['campaign', 'survival', 'timetrial', 'daily', 'free']) {
+                    currentLevel = mode === 'campaign' ? 1 : 7;
+                    beginGameSession(false, mode);
+                    combo.count = 9; player.shield = true; player.magnetTimer = 3; player.featherTimer = 3; road.wind = 0.8; leonard.fartBoostTimer = 2;
+                    if (tutorialState.active) for (let s = 0; s < 6; s++) { advanceTutorialStep(s); check(`${lang} Tutorial ${s}`); }
+                    ['burger', 'coin', 'cone', 'oil', 'beans', 'salad', 'shield', 'magnet', 'feather', 'ramp', 'puddle'].forEach((type) => {
+                        player.invulnerable = 0; player.airTimer = 0; player.shield = false;
+                        addEntity(type, player.x, PLAYER_Z);
+                        for (let i = 0; i < 3; i++) if (gameState === 'PLAYING') update(1 / 120);
+                    });
+                    player.shield = true;
+                    updateHUD(); check(`${lang} ${mode}`);
+                    if (gameState === 'PLAYING') { pauseGame(); check(`${lang} Pause`); resumeGame(); completeLevel(); check(`${lang} Ergebnis ${mode}`); }
+                    beginGameSession(false, mode);
+                    triggerFall(t.fallReason('Bob', 'left'));
+                    for (let i = 0; i < 90; i++) update(1 / 60);
+                    check(`${lang} Game Over ${mode}`);
+                    returnToMainMenu();
+                }
+            }
+            return [...new Set(out)];
+        });
+        assert.deepEqual(found, []);
+    },
+
+    async 'ruhiges Design: gleiche Texte in allen Sprachen vorhanden, Start ohne Scrollen, Bob im Bild'(page) {
+        const r = await page.evaluate(() => {
+            const shared = ['zones', 'medals', 'levelName', 'titleHTML', 'balanceHint', 'balanceHintTouch', 'liveTutSteps', 'liveTutCounterLeft', 'liveTutCounterRight', 'trialSub', 'fallReason', 'dailySub'];
+            const missing = Object.keys(TRANSLATIONS).flatMap((lang) => shared.filter((key) => !(key in CALM_TEXTS[lang])).map((key) => `${lang}.${key}`));
+            const unknown = Object.keys(CALM_TEXTS).flatMap((lang) => Object.keys(CALM_TEXTS[lang]).filter((key) => !(key in LOUD_TRANSLATIONS[lang]) && !['zones', 'medals', 'levelName'].includes(key)).map((key) => `${lang}.${key}`));
+            settings.calm = true; saveSettings(); refreshDesign();
+            const box = document.getElementById('startBtn').getBoundingClientRect();
+            return { missing, unknown, bottom: box.bottom, stage: canvas.getBoundingClientRect().bottom, top: document.querySelector('.menu-level').getBoundingClientRect().top };
+        });
+        assert.deepEqual([r.missing, r.unknown], [[], []]);
+        assert.ok(r.bottom <= 780, `Startknopf endet bei ${r.bottom}`);
+        assert.ok(Math.abs(r.stage - r.top) < 2, `Bild endet bei ${r.stage}, Menü beginnt bei ${r.top}`);
+    },
+
     async 'Tasten lassen sich umbelegen, doppelte tauschen den Platz'(page) {
         await page.click('#openSettingsBtn');
         await page.click('[data-key="left"]');

@@ -1,6 +1,7 @@
 // --- CANVAS-GRÖSSE & AUFLÖSUNG ---
 // Gezeichnet wird in CSS-Pixeln (view.w/view.h); die Transformation rechnet auf Gerätepixel um.
-const view = { w: 0, h: 0 };
+// carScale: fester Maßstab für Auto und Fahrer (ruhiges Startmenü, Shop-Bilder), sonst 0
+const view = { w: 0, h: 0, carScale: 0 };
 const MAX_RENDER_SCALE = 2;
 let renderScale = Math.max(1, Math.min(MAX_RENDER_SCALE, window.devicePixelRatio || 1));
 let slowFrames = 0;
@@ -9,6 +10,14 @@ function resizeCanvas() {
     const wrapper = document.getElementById('game-wrapper');
     view.w = wrapper.clientWidth || window.innerWidth;
     view.h = wrapper.clientHeight || window.innerHeight;
+    const stage = getStageSize(view.w, view.h);
+    applyStage(stage);
+    view.carScale = 0;
+    if (stage) {
+        view.w = stage.w;
+        view.h = stage.h;
+        view.carScale = Math.min(1.5, view.w / 300, view.h / 260);
+    }
     const pxW = Math.round(view.w * renderScale);
     const pxH = Math.round(view.h * renderScale);
     if (canvas.width !== pxW || canvas.height !== pxH) {
@@ -123,7 +132,7 @@ function drawBackground() {
     const h = view.h;
     const horizonY = h * road.horizonRatio;
     const zone = activeLevelCfg.zone;
-    const theme = ZONE_THEMES[zone];
+    const theme = (isCalm() ? CALM_THEMES : ZONE_THEMES)[zone];
 
     ctx.fillStyle = cachedGradient(`sky-${zone}`, () => addStops(ctx.createLinearGradient(0, 0, 0, horizonY),
         [[0, theme.sky[0]], [0.6, theme.sky[1]], [1, theme.sky[2]]]));
@@ -139,14 +148,25 @@ function drawBackground() {
         ctx.fill();
     }
 
-    ctx.save();
-    ctx.translate(w * 0.78 - road.curve * 40, horizonY * 0.35);
-    ctx.fillStyle = cachedGradient(`sun-${zone}`, () => addStops(ctx.createRadialGradient(0, 0, 10, 0, 0, 70),
-        [[0, theme.sun[0]], [0.4, theme.sun[1]], [1, theme.sun[2]]]));
-    ctx.beginPath();
-    ctx.arc(0, 0, 70, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    if (isCalm()) {
+        // Flache Scheibe, halb hinter den Hügeln und damit frei von der Anzeige oben.
+        // Im Startmenü ist dort kein Platz: da steht Bob.
+        if (gameState !== 'START') {
+            ctx.fillStyle = theme.sun;
+            ctx.beginPath();
+            ctx.arc(w * 0.8 - road.curve * 40, horizonY * 0.8, 24, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else {
+        ctx.save();
+        ctx.translate(w * 0.78 - road.curve * 40, horizonY * 0.35);
+        ctx.fillStyle = cachedGradient(`sun-${zone}`, () => addStops(ctx.createRadialGradient(0, 0, 10, 0, 0, 70),
+            [[0, theme.sun[0]], [0.4, theme.sun[1]], [1, theme.sun[2]]]));
+        ctx.beginPath();
+        ctx.arc(0, 0, 70, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
 
     ctx.fillStyle = theme.hills;
     ctx.beginPath();
@@ -217,6 +237,17 @@ function drawRoad() {
         }
     }
 
+    if (isCalm()) {
+        // Asphalt mit Randlinien und Mittelstrich statt rot-weißer Rennstrecke
+        fillRoadBand('#515355', full, -1.08, 1.08);
+        fillRoadBand('#494b4d', stripes, -1.08, 1.08);
+        fillRoadBand('#434547', full, -1, 1);
+        fillRoadBand('#3f4143', stripes, -1, 1);
+        fillRoadBand('#dedbd1', full, -0.965, -0.94);
+        fillRoadBand('#dedbd1', full, 0.94, 0.965);
+        fillRoadBand('#dedbd1', stripes, -0.02, 0.02);
+        return;
+    }
     fillRoadBand('#ffffff', full, -1.08, 1.08);
     fillRoadBand('#ef4444', stripes, -1.08, 1.08);
     fillRoadBand('#4b5563', full, -1, 1);
@@ -257,7 +288,7 @@ function drawPalmTree(x, y, scale) {
     ctx.ellipse(0, 0, 22 * scale, 6 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#78350f';
+    ctx.fillStyle = tone('#78350f');
     ctx.beginPath();
     ctx.moveTo(-trunkW * 0.6, 0);
     ctx.quadraticCurveTo(trunkW * 0.5, -trunkH * 0.5, -trunkW * 0.2, -trunkH);
@@ -267,7 +298,7 @@ function drawPalmTree(x, y, scale) {
     ctx.fill();
 
     ctx.translate(0, -trunkH);
-    ctx.fillStyle = '#15803d';
+    ctx.fillStyle = tone('#15803d');
     for (let a = 0; a < 5; a++) {
         const angle = (a / 5) * Math.PI * 2 + 0.3;
         ctx.save();
@@ -283,7 +314,7 @@ function drawPalmTree(x, y, scale) {
 function drawBush(x, y, scale) {
     const r = 18 * scale;
     if (r < 2) return;
-    ctx.fillStyle = '#166534';
+    ctx.fillStyle = tone('#166534');
     ctx.beginPath();
     ctx.arc(x, y - r * 0.6, r, 0, Math.PI * 2);
     ctx.arc(x - r * 0.8, y - r * 0.4, r * 0.75, 0, Math.PI * 2);
@@ -300,7 +331,7 @@ function drawCactus(x, y, scale) {
     ctx.ellipse(x, y, 20 * scale, 5 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#3f7d2b';
+    ctx.fillStyle = tone('#3f7d2b');
     ctx.beginPath();
     ctx.roundRect(x - w / 2, y - h, w, h, w / 2);
     ctx.roundRect(x - w * 1.9, y - h * 0.58, w * 1.7, w * 0.75, w * 0.35);
@@ -313,7 +344,7 @@ function drawCactus(x, y, scale) {
 function drawRock(x, y, scale, body, glow) {
     const r = 20 * scale;
     if (r < 2) return;
-    ctx.fillStyle = body;
+    ctx.fillStyle = tone(body);
     ctx.beginPath();
     ctx.moveTo(x - r * 1.2, y);
     ctx.lineTo(x - r * 0.8, y - r * 0.8);
@@ -323,7 +354,7 @@ function drawRock(x, y, scale, body, glow) {
     ctx.closePath();
     ctx.fill();
     if (glow) {
-        ctx.strokeStyle = glow;
+        ctx.strokeStyle = tone(glow);
         ctx.lineWidth = Math.max(1, 2.5 * scale);
         ctx.beginPath();
         ctx.moveTo(x - r * 0.5, y - r * 0.15);
@@ -337,7 +368,7 @@ function drawVolcanoCone(x, y, scale) {
     const h = 92 * scale;
     if (h < 3) return;
     const w = 50 * scale;
-    ctx.fillStyle = '#44403c';
+    ctx.fillStyle = tone('#44403c');
     ctx.beginPath();
     ctx.moveTo(x - w, y);
     ctx.lineTo(x - w * 0.28, y - h);
@@ -345,7 +376,7 @@ function drawVolcanoCone(x, y, scale) {
     ctx.lineTo(x + w, y);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#f97316';
+    ctx.fillStyle = tone('#f97316');
     ctx.beginPath();
     ctx.moveTo(x - w * 0.28, y - h);
     ctx.lineTo(x + w * 0.28, y - h);
@@ -360,7 +391,7 @@ function drawStreetLamp(x, y, scale) {
     const h = 120 * scale;
     if (h < 3) return;
     const arm = (x < view.w / 2 ? 1 : -1) * 24 * scale;
-    ctx.strokeStyle = '#94a3b8';
+    ctx.strokeStyle = tone('#94a3b8');
     ctx.lineWidth = Math.max(1, 5 * scale);
     ctx.beginPath();
     ctx.moveTo(x, y);
@@ -371,7 +402,7 @@ function drawStreetLamp(x, y, scale) {
     ctx.beginPath();
     ctx.arc(x + arm, y - h + 5 * scale, 24 * scale, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#fef9c3';
+    ctx.fillStyle = tone('#fef9c3');
     ctx.beginPath();
     ctx.arc(x + arm, y - h + 5 * scale, 7 * scale, 0, Math.PI * 2);
     ctx.fill();
@@ -384,20 +415,20 @@ function drawSnowyFir(x, y, scale) {
     ctx.beginPath();
     ctx.ellipse(x, y, 26 * scale, 6 * scale, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#5b3a1e';
+    ctx.fillStyle = tone('#5b3a1e');
     ctx.fillRect(x - 5 * scale, y - 16 * scale, 10 * scale, 16 * scale);
     for (let i = 0; i < 3; i++) {
         const base = y - 12 * scale - i * h * 0.26;
         const halfW = (36 - i * 9) * scale;
         const top = base - h * 0.4;
-        ctx.fillStyle = '#166534';
+        ctx.fillStyle = tone('#166534');
         ctx.beginPath();
         ctx.moveTo(x - halfW, base);
         ctx.lineTo(x, top);
         ctx.lineTo(x + halfW, base);
         ctx.closePath();
         ctx.fill();
-        ctx.fillStyle = '#f8fafc';
+        ctx.fillStyle = tone('#f8fafc');
         ctx.beginPath();
         ctx.moveTo(x - halfW * 0.5, top + h * 0.2);
         ctx.lineTo(x, top);
@@ -412,8 +443,8 @@ function drawSnowyFir(x, y, scale) {
 function drawSnowman(x, y, scale) {
     const r = 15 * scale;
     if (r < 2) return;
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#94a3b8';
+    ctx.fillStyle = tone('#ffffff');
+    ctx.strokeStyle = tone('#94a3b8');
     ctx.lineWidth = Math.max(0.5, 1.2 * scale);
     [[0.9, 1], [2.3, 0.72], [3.35, 0.5]].forEach(([up, size]) => {
         ctx.beginPath();
@@ -421,9 +452,9 @@ function drawSnowman(x, y, scale) {
         ctx.fill();
         ctx.stroke();
     });
-    ctx.fillStyle = '#f97316';
+    ctx.fillStyle = tone('#f97316');
     ctx.fillRect(x, y - r * 3.4, r * 0.55, r * 0.16);
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = tone('#1e293b');
     ctx.fillRect(x - r * 0.55, y - r * 3.85, r * 1.1, r * 0.16);
     ctx.fillRect(x - r * 0.35, y - r * 4.4, r * 0.7, r * 0.6);
 }
@@ -435,14 +466,14 @@ function drawDesertTent(x, y, scale) {
     ctx.beginPath();
     ctx.arc(x, y - w * 0.4, w * 1.15, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#b45309';
+    ctx.fillStyle = tone('#b45309');
     ctx.beginPath();
     ctx.moveTo(x - w, y);
     ctx.lineTo(x, y - w * 1.25);
     ctx.lineTo(x + w, y);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = '#fde68a';
+    ctx.fillStyle = tone('#fde68a');
     ctx.beginPath();
     ctx.moveTo(x - w * 0.32, y);
     ctx.lineTo(x, y - w * 0.85);
@@ -878,7 +909,7 @@ function drawCarAndLeonard() {
     const lift = getJumpHeight();
     const carY = getScreenYAtZ(PLAYER_Z) + player.bounceY - lift;
     // Auch die Höhe berücksichtigen: im Querformat verdeckte Bob sonst das HUD
-    const baseScale = Math.min(1.25, Math.max(0.75, view.w / 620), Math.max(0.5, view.h / 720));
+    const baseScale = view.carScale || Math.min(1.25, Math.max(0.75, view.w / 620), Math.max(0.5, view.h / 720));
 
     ctx.save();
     ctx.translate(carX, carY);
@@ -1454,7 +1485,7 @@ function drawParticlesAndText() {
 
     for (const ft of floatingTexts) {
         ctx.globalAlpha = Math.max(0, ft.life);
-        ctx.font = 'bold 20px "Fredoka", sans-serif';
+        ctx.font = isCalm() ? '600 18px "Bricolage Grotesque", sans-serif' : 'bold 20px "Fredoka", sans-serif';
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#111827';
         ctx.lineWidth = 4;
@@ -1462,7 +1493,7 @@ function drawParticlesAndText() {
         const half = ctx.measureText(ft.text).width / 2 + 8;
         const x = Math.max(half, Math.min(view.w - half, ft.x));
         ctx.strokeText(ft.text, x, ft.y);
-        ctx.fillStyle = ft.color;
+        ctx.fillStyle = !isCalm() ? ft.color : ft.color === '#f87171' ? '#f0a48c' : '#f3f1ea';
         ctx.fillText(ft.text, x, ft.y);
     }
     ctx.globalAlpha = 1.0;

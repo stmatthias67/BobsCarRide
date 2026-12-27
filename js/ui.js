@@ -55,18 +55,18 @@ function renderShopModal() {
             ? (tShop.shopUnlocked || 'Freigeschaltet')
             : `${tShop.shopPrice || 'Preis'}: ${item.price} ${ptsLabel}`;
 
-        card.innerHTML = `
+        card.innerHTML = uiHTML(`
             <div class="flex flex-1 items-center gap-3 min-w-0">
-                <div class="w-11 h-11 rounded-xl shrink-0 border-2 border-white/25 flex items-center justify-center text-xl shadow" style="background: ${swatchColor}">
+                ${isCalm() ? `<canvas class="shop-thumb" width="192" height="144" data-${activeShopTab === 'cars' ? 'car' : 'skin'}="${item.id}"></canvas>` : `<div class="w-11 h-11 rounded-xl shrink-0 border-2 border-white/25 flex items-center justify-center text-xl shadow" style="background: ${swatchColor}">
                     ${activeShopTab === 'cars' ? '🏎️' : '🍔'}
-                </div>
+                </div>`}
                 <div class="min-w-0">
                     <div class="font-bold text-sm text-white leading-tight">${escapeHTML(displayName)}</div>
                     <div class="text-[0.6875rem] text-gray-400">${escapeHTML(statusText)}</div>
                 </div>
             </div>
             ${activeShopTab === 'cars' ? renderCarStats(item.stats, tShop) : ''}
-        `;
+        `);
 
         const actionBtn = document.createElement('button');
         actionBtn.type = 'button';
@@ -86,7 +86,8 @@ function renderShopModal() {
                 redrawPreviewCanvas();
             });
         } else {
-            actionBtn.textContent = `${tShop.shopBuy || 'KAUFEN'} (${item.price})`;
+            // Im ruhigen Design steht der Preis schon in der Zeile daneben
+            actionBtn.textContent = isCalm() ? tShop.shopBuy : `${tShop.shopBuy || 'KAUFEN'} (${item.price})`;
             actionBtn.disabled = !canAfford;
             actionBtn.className = `px-3 py-1.5 rounded-xl font-arcade text-xs font-bold shrink-0 ${
                 canAfford
@@ -120,6 +121,7 @@ function renderShopModal() {
         card.appendChild(actionBtn);
         container.appendChild(card);
     });
+    drawShopThumbs();
 }
 
 // Zeichnet das Standbild hinter dem Startmenü (gewähltes Auto, Skin und Zone)
@@ -291,7 +293,7 @@ function applyPlayerNameToUI() {
     document.getElementById('resumeBtn').textContent = t.resumeBtn;
     document.getElementById('pauseRestartBtn').textContent = t.pauseRestartBtn;
     document.getElementById('pauseMenuBtn').textContent = t.menuBtn;
-    document.getElementById('pauseSettingsBtn').textContent = `⚙️ ${t.setTitle}`;
+    showText(document.getElementById('pauseSettingsBtn'), `⚙️ ${t.setTitle}`);
     pauseBtn.setAttribute('aria-label', t.pauseTitle);
     document.getElementById('openTutorialBtnText').textContent = t.tutBtn;
     document.getElementById('skipLiveTutBtn').textContent = t.liveTutSkip;
@@ -388,6 +390,7 @@ function updateLiveTutorialUI() {
                 liveTutCounterSteer.textContent = t.liveTutCenterOk || '⚖️ KEEP THE BURGER IN THE GREEN ZONE!';
             }
             liveTutCounterSteer.textContent = withKeyLabels(liveTutCounterSteer.textContent);
+            if (isCalm()) liveTutCounterSteer.textContent = calmKeyHint(liveTutCounterSteer.textContent);
         } else {
             liveTutCounterSteer.classList.add('hidden');
         }
@@ -512,8 +515,14 @@ function updateLevelSelectorUI() {
     updateModeButtons();
     const cfg = getLevelConfig(currentLevel);
     const t = TRANSLATIONS[currentLang];
-    document.getElementById('selectedLevelText').textContent = currentLevel === 1 ? 'LEVEL 1 (TUTORIAL)' : `LEVEL ${currentLevel}`;
-    if (cfg.goalType === 'weight') {
+    document.getElementById('selectedLevelText').textContent = isCalm()
+        ? (currentLevel === 1 ? t.tutBtn : t.levelName(currentLevel))
+        : currentLevel === 1 ? 'LEVEL 1 (TUTORIAL)' : `LEVEL ${currentLevel}`;
+    if (isCalm()) {
+        document.getElementById('selectedLevelInfo').textContent = cfg.goalType === 'weight'
+            ? `${t.zones[cfg.zone]}${calmComma()}${cfg.startWeight} → ${cfg.targetWeight} kg`
+            : `${t.zones[cfg.zone]}${calmComma()}${cfg.targetDist} m${calmComma()}${cfg.startWeight} kg`;
+    } else if (cfg.goalType === 'weight') {
         document.getElementById('selectedLevelInfo').textContent = `${cfg.zoneIcon} 🍔 🎯 ${cfg.targetWeight}kg (${cfg.startWeight}kg)`;
     } else {
         document.getElementById('selectedLevelInfo').textContent = `${cfg.zoneIcon} 🏁 ${cfg.targetDist}m • ${cfg.startWeight}kg`;
@@ -532,7 +541,8 @@ function renderLevelGrid() {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.disabled = !isUnlocked;
-        btn.textContent = isUnlocked ? String(i) : '🔒';
+        showText(btn, isUnlocked || isCalm() ? String(i) : '🔒');
+        btn.setAttribute('aria-pressed', String(isSelected));
         btn.className = `py-1.5 rounded-lg font-arcade text-xs font-bold transition-all ${
             isSelected
                 ? 'bg-emerald-500 text-gray-950 ring-2 ring-white scale-105 cursor-pointer'
@@ -567,6 +577,7 @@ document.getElementById('toggleLevelGridBtn').addEventListener('click', () => {
 function updateDifficultyUI() {
     document.querySelectorAll('.diff-btn').forEach((btn) => {
         const isSelected = btn.dataset.diff === currentDifficulty;
+        btn.setAttribute('aria-pressed', String(isSelected));
         btn.classList.toggle('bg-amber-500', isSelected && currentDifficulty === 'normal');
         btn.classList.toggle('bg-emerald-500', isSelected && currentDifficulty === 'easy');
         btn.classList.toggle('bg-red-600', isSelected && currentDifficulty === 'hard');

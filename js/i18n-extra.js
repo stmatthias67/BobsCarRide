@@ -22,6 +22,8 @@ const EXTRA_TRANSLATIONS = {
             daily: 'Schaffe eine Tages-Challenge', streak: 'Schaffe 5 Tages-Challenges in Folge', garage: 'Besitze 5 Autos'
         },
         carStats: { speed: 'Tempo', grip: 'Lenkung', stability: 'Stabil', boost: 'Boost' }, carCoins: '🪙 Münzen zählen 1,5-fach',
+        setCalm: 'Ruhiges Design',
+        calmInfo: 'Nüchterne Farben und Texte, die Balance als Wasserwaage. Jederzeit umschaltbar.',
         setTitle: 'Einstellungen', setMusic: 'Musik', setSfx: 'Effekte', setVibration: 'Vibration', setFont: 'Schriftgröße', fontSizes: ['Normal', 'Groß', 'Riesig'],
         setTilt: 'Lenken durch Neigen', tiltInfo: 'Handy wie ein Lenkrad kippen. Die Tasten gehen weiterhin.', tiltNone: '⚠️ Kein Neigungssensor gefunden.',
         setSteer: 'Lenk-Empfindlichkeit', setBalance: 'Balance-Empfindlichkeit', setKeys: 'Tastenbelegung', setReset: 'Zurücksetzen', keyPress: 'Taste drücken…',
@@ -49,6 +51,8 @@ const EXTRA_TRANSLATIONS = {
             daily: 'Complete a daily challenge', streak: 'Complete 5 daily challenges in a row', garage: 'Own 5 cars'
         },
         carStats: { speed: 'Speed', grip: 'Steering', stability: 'Stable', boost: 'Boost' }, carCoins: '🪙 Coins count 1.5x',
+        setCalm: 'Calm design',
+        calmInfo: 'Plain colours and texts, the balance as a spirit level. Switch back any time.',
         setTitle: 'Settings', setMusic: 'Music', setSfx: 'Effects', setVibration: 'Vibration', setFont: 'Text size', fontSizes: ['Normal', 'Large', 'Huge'],
         setTilt: 'Tilt steering', tiltInfo: 'Tilt the phone like a steering wheel. Buttons still work.', tiltNone: '⚠️ No tilt sensor found.',
         setSteer: 'Steering sensitivity', setBalance: 'Balance sensitivity', setKeys: 'Key bindings', setReset: 'Reset', keyPress: 'Press a key…',
@@ -76,6 +80,8 @@ const EXTRA_TRANSLATIONS = {
             daily: 'Supera un reto diario', streak: 'Supera 5 retos diarios seguidos', garage: 'Ten 5 coches'
         },
         carStats: { speed: 'Velocidad', grip: 'Dirección', stability: 'Estable', boost: 'Turbo' }, carCoins: '🪙 Las monedas valen 1,5x',
+        setCalm: 'Diseño sobrio',
+        calmInfo: 'Colores y textos sencillos, el equilibrio como un nivel de burbuja. Se puede cambiar cuando quieras.',
         setTitle: 'Ajustes', setMusic: 'Música', setSfx: 'Efectos', setVibration: 'Vibración', setFont: 'Tamaño del texto', fontSizes: ['Normal', 'Grande', 'Enorme'],
         setTilt: 'Girar inclinando', tiltInfo: 'Inclina el móvil como un volante. Los botones siguen activos.', tiltNone: '⚠️ No hay sensor de inclinación.',
         setSteer: 'Sensibilidad de dirección', setBalance: 'Sensibilidad de equilibrio', setKeys: 'Teclas', setReset: 'Restablecer', keyPress: 'Pulsa una tecla…',
@@ -103,6 +109,8 @@ const EXTRA_TRANSLATIONS = {
             daily: 'Réussis un défi du jour', streak: 'Réussis 5 défis du jour d’affilée', garage: 'Possède 5 voitures'
         },
         carStats: { speed: 'Vitesse', grip: 'Direction', stability: 'Stable', boost: 'Boost' }, carCoins: '🪙 Les pièces comptent 1,5x',
+        setCalm: 'Design sobre',
+        calmInfo: 'Couleurs et textes simples, l’équilibre comme un niveau à bulle. Réversible à tout moment.',
         setTitle: 'Réglages', setMusic: 'Musique', setSfx: 'Effets', setVibration: 'Vibration', setFont: 'Taille du texte', fontSizes: ['Normal', 'Grand', 'Géant'],
         setTilt: 'Diriger en inclinant', tiltInfo: 'Incline le téléphone comme un volant. Les boutons restent actifs.', tiltNone: '⚠️ Aucun capteur d’inclinaison trouvé.',
         setSteer: 'Sensibilité de direction', setBalance: 'Sensibilité d’équilibre', setKeys: 'Touches', setReset: 'Réinitialiser', keyPress: 'Appuie sur une touche…',
@@ -130,6 +138,8 @@ const EXTRA_TRANSLATIONS = {
             daily: 'Completa una sfida del giorno', streak: 'Completa 5 sfide del giorno di fila', garage: 'Possiedi 5 auto'
         },
         carStats: { speed: 'Velocità', grip: 'Sterzo', stability: 'Stabile', boost: 'Boost' }, carCoins: '🪙 Le monete valgono 1,5x',
+        setCalm: 'Design sobrio',
+        calmInfo: 'Colori e testi semplici, l’equilibrio come una livella. Si può cambiare in ogni momento.',
         setTitle: 'Impostazioni', setMusic: 'Musica', setSfx: 'Effetti', setVibration: 'Vibrazione', setFont: 'Dimensione testo', fontSizes: ['Normale', 'Grande', 'Enorme'],
         setTilt: 'Sterza inclinando', tiltInfo: 'Inclina il telefono come un volante. I pulsanti restano attivi.', tiltNone: '⚠️ Nessun sensore di inclinazione trovato.',
         setSteer: 'Sensibilità sterzo', setBalance: 'Sensibilità equilibrio', setKeys: 'Tasti', setReset: 'Ripristina', keyPress: 'Premi un tasto…',
@@ -157,6 +167,8 @@ const EXTRA_TRANSLATIONS = {
             daily: 'Пройди испытание дня', streak: 'Пройди 5 испытаний дня подряд', garage: 'Собери 5 машин'
         },
         carStats: { speed: 'Скорость', grip: 'Руль', stability: 'Баланс', boost: 'Буст' }, carCoins: '🪙 Монеты считаются за 1,5',
+        setCalm: 'Спокойный дизайн',
+        calmInfo: 'Простые цвета и тексты, баланс в виде уровня с пузырьком. Можно вернуть в любой момент.',
         setTitle: 'Настройки', setMusic: 'Музыка', setSfx: 'Эффекты', setVibration: 'Вибрация', setFont: 'Размер текста', fontSizes: ['Обычный', 'Крупный', 'Огромный'],
         setTilt: 'Руль наклоном', tiltInfo: 'Наклоняй телефон как руль. Кнопки тоже работают.', tiltNone: '⚠️ Датчик наклона не найден.',
         setSteer: 'Чувствительность руля', setBalance: 'Чувствительность баланса', setKeys: 'Клавиши', setReset: 'Сбросить', keyPress: 'Нажми клавишу…',
@@ -184,6 +196,8 @@ const EXTRA_TRANSLATIONS = {
             daily: '今日の挑戦をクリア', streak: '今日の挑戦を5日連続クリア', garage: '車を5台所有'
         },
         carStats: { speed: '速度', grip: '操舵', stability: '安定', boost: 'ブースト' }, carCoins: '🪙 コイン1.5倍',
+        setCalm: 'シンプルデザイン',
+        calmInfo: '落ち着いた色と文章、バランスは水準器で表示。いつでも元に戻せます。',
         setTitle: '設定', setMusic: '音楽', setSfx: '効果音', setVibration: '振動', setFont: '文字サイズ', fontSizes: ['標準', '大', '特大'],
         setTilt: '傾けて操舵', tiltInfo: 'スマホをハンドルのように傾けよう。ボタンも使えます。', tiltNone: '⚠️ 傾きセンサーが見つかりません。',
         setSteer: 'ハンドル感度', setBalance: 'バランス感度', setKeys: 'キー設定', setReset: 'リセット', keyPress: 'キーを押して…',
@@ -211,6 +225,8 @@ const EXTRA_TRANSLATIONS = {
             daily: '完成一次今日挑战', streak: '连续完成 5 天今日挑战', garage: '拥有 5 辆车'
         },
         carStats: { speed: '速度', grip: '转向', stability: '稳定', boost: '加速' }, carCoins: '🪙 金币按 1.5 倍计算',
+        setCalm: '简洁设计',
+        calmInfo: '朴素的颜色和文字，平衡显示为水平仪。随时可以切换回来。',
         setTitle: '设置', setMusic: '音乐', setSfx: '音效', setVibration: '振动', setFont: '字体大小', fontSizes: ['标准', '大', '特大'],
         setTilt: '倾斜转向', tiltInfo: '像方向盘一样倾斜手机，按钮仍然可用。', tiltNone: '⚠️ 未找到倾斜传感器。',
         setSteer: '转向灵敏度', setBalance: '平衡灵敏度', setKeys: '按键设置', setReset: '重置', keyPress: '请按键…',
