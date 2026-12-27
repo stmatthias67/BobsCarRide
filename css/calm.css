@@ -338,6 +338,9 @@
 .calm #levelCompleteEmoji { display: none; }
 .calm #levelCompleteTitle, .calm #gameOverTitle, .calm #pauseTitle { font-size: 1.75rem; line-height: 2.25rem; font-weight: 600; margin-bottom: 4px; }
 /* Abstände in Flex-Reihen als margin: „gap“ gilt dort erst ab WebView 84 */
+.calm #touchControls > div, .calm #hud .items-end.pointer-events-auto, .calm #hud .items-end.pointer-events-auto > .flex { gap: 0; }
+.calm #btnRight, .calm #btnBalRight, .calm #pauseBtn { margin-left: 8px; }
+.calm #hud .items-end.pointer-events-auto > .flex { margin-top: 8px; }
 .calm .ach-row, .calm #settingsBody > .flex, .calm #shopItemsContainer .flex-1 { gap: 0; }
 .calm .ach-icon, .calm .shop-thumb { margin-right: 12px; }
 .calm #settingsBody > .flex > button { margin-left: 16px; }

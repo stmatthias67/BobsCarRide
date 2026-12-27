@@ -108,7 +108,7 @@ const CALM_TEXTS = {
         balanceHintTouch: 'Keep the bubble between the marks',
         tiltLeft: 'left',
         tiltRight: 'right',
-        balanceOk: 'Level',
+        balanceOk: 'Balanced',
         balanceWarn: 'Counter-steer',
         liveTutSteps: (n) => [
             { icon: '', title: 'Steer left and right', desc: `Use the arrow buttons at the bottom left or A / D. Nothing is in the way yet and ${n} stays up.` },
