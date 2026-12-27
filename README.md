@@ -1,19 +1,29 @@
 # Bobs Auto-Fahrt
 
 Arcade-Balance-Racer: Bob sitzt auf dem Autodach, du lenkst und hältst ihn im Gleichgewicht.
-40 Level, Free Mode, Shop mit Autos und Skins, 8 Sprachen. Läuft im Browser und als Android-App, komplett ohne Internet.
+60 Level in sechs Zonen, vier weitere Spielmodi, Erfolge, Shop mit Autos und Skins, 8 Sprachen. Läuft im Browser und als Android-App, komplett ohne Internet.
 
 ## Spielen
 
-**Android:** [`release/BobsCarRide-1.1.0.apk`](release/BobsCarRide-1.1.0.apk) aufs Handy laden, öffnen und die Installation aus dieser Quelle erlauben. Ab Android 7.0, die „Android System WebView“ sollte aktuell sein (getestet ab Version 83).
+**Android:** [`release/BobsCarRide-1.2.0.apk`](release/BobsCarRide-1.2.0.apk) aufs Handy laden, öffnen und die Installation aus dieser Quelle erlauben. Ab Android 7.0, die „Android System WebView“ sollte aktuell sein (getestet ab Version 83).
 
 **Browser:** `index.html` öffnen. Es ist kein Server und kein Build nötig, auch GitHub Pages funktioniert direkt.
 
 | Aktion | Touch | Tastatur |
 | --- | --- | --- |
-| Lenken | ◀ ▶ | A / D oder Pfeiltasten |
+| Lenken | ◀ ▶ oder Handy neigen (in den Einstellungen) | A / D oder Pfeiltasten |
 | Balance | ◀⚖️ ⚖️▶ | Q / E |
 | Pause | ⏸ oder Zurück-Taste | Esc oder P |
+
+Tasten, Empfindlichkeit, Lautstärke, Vibration und Schriftgröße lassen sich in den Einstellungen ändern.
+
+| Modus | Ziel |
+| --- | --- |
+| Kampagne | 60 Level: Küste, Wüste, Vulkan, Nachtstadt, Winterstraße (glatt), Nachtwüste (Windböen) |
+| Heute | Tages-Challenge: eine Strecke pro Tag, gleiche Werte für jedes Auto, Belohnung wächst mit der Serie |
+| Zeitfahren | feste Strecke pro Level und Schwierigkeit. Wer in der grünen Zone bleibt, baut Schwung auf. Medaillen in Bronze, Silber, Gold |
+| Überleben | 3 Leben, alle 30 Sekunden eine härtere Etappe, jede dritte Etappe bringt ein Leben zurück |
+| Free Mode | endlos mit einem Leben |
 
 ## Aufbau
 
@@ -23,9 +33,12 @@ css/game.css        eigene Styles und Schriften
 css/tailwind.css    generiert, nicht von Hand ändern
 js/config.js        Schwierigkeit, Level, Shop, Balancing
 js/i18n.js          Texte in 8 Sprachen
+js/i18n-extra.js    Texte für Modi, Erfolge und Einstellungen
 js/state.js         Spielzustand
 js/audio.js         Web-Audio-Synthesizer
 js/storage.js       Spielstand
+js/modes.js         Tages-Challenge, Zeitfahren, Überleben, Erfolge
+js/settings.js      Einstellungen, Tastenbelegung, Neigungslenkung
 js/render.js        Zeichnen auf dem Canvas
 js/ui.js            Menü, Shop, Tutorial-Banner
 js/game.js          Ablauf, Physik, Kollision, HUD

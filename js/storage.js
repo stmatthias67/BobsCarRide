@@ -65,7 +65,9 @@ function saveAllLocalData() {
         ownedCars,
         ownedSkins,
         selectedCarId,
-        selectedSkinId
+        selectedSkinId,
+        settings,
+        progress
     }));
     updateLocalSaveBadge(ok);
 }
@@ -130,6 +132,8 @@ function loadAllLocalData() {
     const skin = saved.selectedSkinId || legacy('autoRiderSelectedSkin');
     if (ownedSkins.includes(skin)) selectedSkinId = skin;
 
+    loadSettings(saved.settings);
+    loadProgress(saved.progress);
     sfx.setMuted(saved.muted === true);
 }
 
@@ -150,6 +154,11 @@ function addWalletPoints(amount) {
 
 function getActiveCar() {
     return SHOP_CARS.find(c => c.id === selectedCarId) || SHOP_CARS[0];
+}
+
+// In der Tages-Challenge fahren alle mit denselben Werten
+function getCarStats() {
+    return gameMode === 'daily' ? SHOP_CARS[0].stats : getActiveCar().stats;
 }
 
 function getActiveSkin() {

@@ -1,18 +1,6 @@
 // --- STEUERUNG (TASTATUR & TOUCH/MAUS) ---
 const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
 
-const KEY_BINDINGS = {
-    ArrowLeft: 'left',
-    KeyA: 'left',
-    ArrowRight: 'right',
-    KeyD: 'right',
-    KeyQ: 'balLeft',
-    KeyY: 'balLeft',
-    KeyZ: 'balLeft',
-    KeyE: 'balRight',
-    KeyX: 'balRight'
-};
-
 function pressKey(keyName) {
     if (!keys[keyName] && gameState === 'PLAYING' && resumeCountdown <= 0) {
         sfx.playSteerTick(keyName === 'balLeft' || keyName === 'balRight');
@@ -21,20 +9,21 @@ function pressKey(keyName) {
 }
 
 window.addEventListener('keydown', (e) => {
-    if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
+    const keyName = getActionForCode(e.code);
+    if (keyName === 'pause') {
+        if (e.repeat || closeTopWindow()) return;
         if (gameState === 'PLAYING') pauseGame();
         else if (gameState === 'PAUSED') resumeGame();
         return;
     }
-    const keyName = KEY_BINDINGS[e.code];
     if (!keyName || gameState !== 'PLAYING') return;
     pressKey(keyName);
     e.preventDefault();
 });
 
 window.addEventListener('keyup', (e) => {
-    const keyName = KEY_BINDINGS[e.code];
-    if (keyName) keys[keyName] = false;
+    const keyName = getActionForCode(e.code);
+    if (keyName in keys) keys[keyName] = false;
 });
 
 // Ohne keyup-Ereignis (Fensterwechsel) blieben Tasten sonst dauerhaft gedrückt
@@ -75,10 +64,25 @@ function onClick(id, pitch, handler) {
     });
 }
 
-onClick('startBtn', 760, () => startGame(false, false));
-onClick('freeModeBtn', 820, () => startGame(false, true));
-onClick('restartBtn', 740, () => startGame(false, isFreeMode));
+onClick('startBtn', 760, () => startGame());
+onClick('freeModeBtn', 820, () => startGame(false, 'free'));
+onClick('survivalModeBtn', 820, () => startGame(false, 'survival'));
+onClick('trialModeBtn', 820, () => startGame(false, 'timetrial'));
+onClick('dailyModeBtn', 820, () => startGame(false, 'daily'));
+onClick('restartBtn', 740, () => startGame(false, gameMode));
+onClick('openSettingsBtn', 640, openSettings);
+onClick('pauseSettingsBtn', 640, openSettings);
+onClick('closeSettingsBtn', 520, closeSettings);
+onClick('openAchBtn', 640, () => {
+    renderAchievements();
+    document.getElementById('achModal').classList.remove('hidden');
+});
+onClick('closeAchBtn', 520, closeAchievements);
 onClick('nextLevelStartBtn', 840, () => {
+    if (gameMode !== 'campaign') {
+        startGame(false, gameMode);
+        return;
+    }
     const wasFinalLevel = currentLevel >= TOTAL_LEVELS;
     currentLevel = wasFinalLevel ? 1 : currentLevel + 1;
     startGame(!wasFinalLevel);
@@ -89,9 +93,23 @@ onClick('pauseBtn', 520, pauseGame);
 onClick('resumeBtn', 760, resumeGame);
 onClick('pauseMenuBtn', 540, returnToMainMenu);
 onClick('pauseRestartBtn', 740, () => {
-    commitHighScore();
-    startGame(false, isFreeMode);
+    abandonRun();
+    startGame(false, gameMode);
 });
+
+function closeAchievements() {
+    document.getElementById('achModal').classList.add('hidden');
+}
+
+// Schließt das oberste offene Fenster. Liefert false, wenn keines offen war.
+function closeTopWindow() {
+    const isOpen = (id) => !document.getElementById(id).classList.contains('hidden');
+    if (isOpen('settingsModal')) closeSettings();
+    else if (isOpen('achModal')) closeAchievements();
+    else if (isOpen('shopModal')) closeShop();
+    else return false;
+    return true;
+}
 
 function updateMuteIcon() {
     muteIcon.textContent = sfx.muted ? '🔇' : '🔊';
@@ -110,16 +128,13 @@ muteBtn.addEventListener('click', () => {
 // Zurück-Taste der Android-App. Liefert false, wenn die App geschlossen werden darf.
 window.handleAndroidBack = function () {
     if (isStartingGame || gameState === 'FALLING') return true;
+    if (closeTopWindow()) return true;
     if (gameState === 'PLAYING') {
         pauseGame();
         return true;
     }
     if (gameState !== 'START') {
         returnToMainMenu();
-        return true;
-    }
-    if (!document.getElementById('shopModal').classList.contains('hidden')) {
-        closeShop();
         return true;
     }
     if (!langDropdown.classList.contains('hidden')) {

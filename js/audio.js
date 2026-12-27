@@ -27,12 +27,14 @@ class SoundEffects {
                 this.masterGain = this.ctx.createGain();
                 this.masterGain.gain.value = this.muted ? 0 : 0.85;
                 this.masterGain.connect(this.ctx.destination);
+                this.createBuses();
             }
 
             if (!this.masterGain && this.ctx) {
                 this.masterGain = this.ctx.createGain();
                 this.masterGain.gain.value = this.muted ? 0 : 0.85;
                 this.masterGain.connect(this.ctx.destination);
+                this.createBuses();
             }
 
             if (this.ctx.state === 'suspended') {
@@ -61,6 +63,21 @@ class SoundEffects {
         return ctx;
     }
 
+    // Musik und Effekte haben eigene Regler
+    createBuses() {
+        this.musicGain = this.ctx.createGain();
+        this.sfxGain = this.ctx.createGain();
+        this.musicGain.connect(this.masterGain);
+        this.sfxGain.connect(this.masterGain);
+        this.applyVolumes();
+    }
+
+    applyVolumes() {
+        if (!this.musicGain) return;
+        this.musicGain.gain.value = settings.musicVolume;
+        this.sfxGain.gain.value = settings.sfxVolume;
+    }
+
     setMuted(muteState) {
         this.muted = Boolean(muteState);
         if (this.ctx && this.masterGain) {
@@ -74,7 +91,7 @@ class SoundEffects {
         }
     }
 
-    // Erzeugt für jedes Level (1–40 sowie Free Mode) ein eigenes Musik-Pattern
+    // Erzeugt für jedes Level (sowie die Endlos-Modi) ein eigenes Musik-Pattern
     getLevelMusicPattern(level = 1, freeMode = false) {
         if (freeMode) {
             return {
@@ -87,7 +104,7 @@ class SoundEffects {
             };
         }
 
-        const lvl = Math.max(1, Math.min(40, parseInt(level, 10) || 1));
+        const lvl = Math.max(1, Math.min(TOTAL_LEVELS, parseInt(level, 10) || 1));
         const scales = [
             [130.81, 146.83, 164.81, 196.00, 220.00, 261.63, 293.66, 329.63],
             [146.83, 164.81, 174.61, 220.00, 246.94, 293.66, 329.63, 349.23],
@@ -136,7 +153,7 @@ class SoundEffects {
         if (this.muted) return;
         this.init();
         this.musicBoostMode = Boolean(boostMode);
-        this.musicLevel = Math.max(1, Math.min(40, parseInt(level, 10) || 1));
+        this.musicLevel = Math.max(1, Math.min(TOTAL_LEVELS, parseInt(level, 10) || 1));
         this.musicFreeMode = Boolean(freeMode);
 
         if (this.musicPlaying && this.musicTimer) {
@@ -174,7 +191,7 @@ class SoundEffects {
                 bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
 
                 bOsc.connect(bGain);
-                bGain.connect(this.masterGain);
+                bGain.connect(this.musicGain);
 
                 bOsc.start(now);
                 bOsc.stop(now + 0.2);
@@ -191,7 +208,7 @@ class SoundEffects {
                 lGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
 
                 lOsc.connect(lGain);
-                lGain.connect(this.masterGain);
+                lGain.connect(this.musicGain);
 
                 lOsc.start(now);
                 lOsc.stop(now + 0.17);
@@ -255,7 +272,7 @@ class SoundEffects {
 
             this.engineOsc.connect(this.engineGain);
             this.engineSubOsc.connect(this.engineGain);
-            this.engineGain.connect(this.masterGain);
+            this.engineGain.connect(this.sfxGain);
 
             this.engineOsc.start(now);
             this.engineSubOsc.start(now);
@@ -311,7 +328,7 @@ class SoundEffects {
                 gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
 
                 osc.connect(gain);
-                gain.connect(this.masterGain);
+                gain.connect(this.sfxGain);
                 osc.start(t0);
                 osc.stop(t0 + 0.13);
             });
@@ -336,7 +353,7 @@ class SoundEffects {
                 gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
 
                 osc.connect(gain);
-                gain.connect(this.masterGain);
+                gain.connect(this.sfxGain);
                 osc.start(t0);
                 osc.stop(t0 + 0.19);
             });
@@ -359,7 +376,7 @@ class SoundEffects {
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
 
             osc.connect(gain);
-            gain.connect(this.masterGain);
+            gain.connect(this.sfxGain);
             osc.start(now);
             osc.stop(now + 0.24);
         } catch (e) {}
@@ -381,7 +398,7 @@ class SoundEffects {
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.56);
 
             osc.connect(gain);
-            gain.connect(this.masterGain);
+            gain.connect(this.sfxGain);
             osc.start(now);
             osc.stop(now + 0.58);
         } catch (e) {}
@@ -416,7 +433,7 @@ class SoundEffects {
             lfoGain.connect(osc.frequency);
 
             osc.connect(gain);
-            gain.connect(this.masterGain);
+            gain.connect(this.sfxGain);
 
             osc.start(now);
             lfo.start(now);
@@ -440,7 +457,7 @@ class SoundEffects {
                 gain.gain.setValueAtTime(0.16, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
                 osc.connect(gain);
-                gain.connect(this.masterGain);
+                gain.connect(this.sfxGain);
                 osc.start(now);
                 osc.stop(now + 0.3);
             });
@@ -464,7 +481,7 @@ class SoundEffects {
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
 
             osc.connect(gain);
-            gain.connect(this.masterGain);
+            gain.connect(this.sfxGain);
             osc.start(now);
             osc.stop(now + 0.07);
         } catch (e) {}
@@ -488,7 +505,7 @@ class SoundEffects {
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
 
             osc.connect(gain);
-            gain.connect(this.masterGain);
+            gain.connect(this.sfxGain);
             osc.start(now);
             osc.stop(now + 0.06);
         } catch (e) {}
@@ -514,10 +531,29 @@ class SoundEffects {
                 gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
 
                 osc.connect(gain);
-                gain.connect(this.masterGain);
+                gain.connect(this.sfxGain);
                 osc.start(t0);
                 osc.stop(t0 + dur + 0.02);
             });
+        } catch (e) {}
+    }
+
+    playJump() {
+        const ctx = this.ensureReady();
+        if (!ctx || !this.masterGain) return;
+        try {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.32);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+            osc.connect(gain);
+            gain.connect(this.sfxGain);
+            osc.start(now);
+            osc.stop(now + 0.42);
         } catch (e) {}
     }
 
@@ -540,7 +576,7 @@ class SoundEffects {
                 gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
 
                 osc.connect(gain);
-                gain.connect(this.masterGain);
+                gain.connect(this.sfxGain);
                 osc.start(t0);
                 osc.stop(t0 + 0.24);
             });

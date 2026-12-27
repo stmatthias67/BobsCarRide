@@ -37,11 +37,17 @@ const powerupBar = document.getElementById('powerupBar');
 const comboBadge = document.getElementById('comboBadge');
 const shieldBadge = document.getElementById('shieldBadge');
 const magnetBadge = document.getElementById('magnetBadge');
+const featherBadge = document.getElementById('featherBadge');
+const flowBadge = document.getElementById('flowBadge');
+const windBadge = document.getElementById('windBadge');
 
-// --- 40-LEVEL SYSTEM & STRECKEN-ZONEN ---
-const TOTAL_LEVELS = 40;
+// --- LEVEL & SPIELMODI ---
+const TOTAL_LEVELS = 60;
 let currentLevel = 1;
 let unlockedLevel = 1;
+// campaign | free | survival | timetrial | daily
+let gameMode = 'campaign';
+// true in beiden Endlos-Modi (free und survival)
 let isFreeMode = false;
 let freeModeElapsed = 0;
 
@@ -91,7 +97,12 @@ const player = {
     invulnerable: 0,
     shield: false,
     magnetTimer: 0,
-    magnetDuration: 6.0
+    magnetDuration: 6.0,
+    featherTimer: 0,
+    featherDuration: 7.0,
+    slipTimer: 0,
+    airTimer: 0,
+    airDuration: 0.95
 };
 
 const leonard = {
@@ -130,7 +141,11 @@ const road = {
     curve: 0,
     targetCurve: 0,
     curveTimer: 2.0,
-    roadOffset: 0
+    roadOffset: 0,
+    // Seitenwind in der Nachtwüste, -1 bis 1
+    wind: 0,
+    windTarget: 0,
+    windTimer: 3
 };
 
 let scenery = [];

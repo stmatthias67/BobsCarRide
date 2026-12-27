@@ -8,6 +8,9 @@ const RESUME_STEP_SECONDS = 0.7;
 let activeLevelCfg = null;
 let isStartingGame = false;
 let boostParticleBudget = 0;
+// Zusammenstöße ohne Schild in der laufenden Fahrt
+let runHits = 0;
+let statsTimer = 0;
 
 // Schreibt nur ins DOM, wenn sich der Wert wirklich geändert hat (spart Layout pro Frame)
 function setText(el, value) {
@@ -34,7 +37,7 @@ function setHidden(el, hidden) {
 
 function vibrate(pattern) {
     try {
-        if (navigator.vibrate) navigator.vibrate(pattern);
+        if (settings.vibration && navigator.vibrate) navigator.vibrate(pattern);
     } catch (e) {}
 }
 
@@ -78,11 +81,20 @@ function spawnParticles(x, y, color, count = 8) {
 }
 
 // --- SPIEL STARTEN ---
-function beginGameSession(keepCampaignScore = false, freeMode = false) {
-    isFreeMode = Boolean(freeMode);
+// mode: Name des Spielmodus; true steht für den Free Mode
+function beginGameSession(keepCampaignScore = false, mode = 'campaign') {
+    gameMode = mode === true ? 'free' : (mode || 'campaign');
+    isFreeMode = gameMode === 'free' || gameMode === 'survival';
     freeModeElapsed = 0;
-    activeLevelCfg = getLevelConfig(currentLevel);
+    survival.lives = SURVIVAL_LIVES;
+    survival.stage = 1;
+    trial.time = 0;
+    trial.flow = 0;
+    activeLevelCfg = gameMode === 'daily' ? getDailyConfig() : gameMode === 'timetrial' ? getTrialConfig() : getLevelConfig(currentLevel);
     const cfg = activeLevelCfg;
+    const car = getCarStats();
+    seedTrack(gameMode === 'daily' ? `daily/${cfg.dayKey}` : gameMode === 'timetrial' ? `trial/${getTrialKey()}` : '');
+    runHits = 0;
 
     applyPlayerNameToUI();
     resizeCanvas();
@@ -93,12 +105,12 @@ function beginGameSession(keepCampaignScore = false, freeMode = false) {
     spawnTimer = 0.35;
     boostParticleBudget = 0;
     releaseAllKeys();
-    resetTutorialState(!isFreeMode && cfg.isTutorial);
+    resetTutorialState(gameMode === 'campaign' && cfg.isTutorial);
 
     player.x = 0;
     player.vx = 0;
     player.baseSpeed = cfg.baseSpeed;
-    player.maxSpeed = cfg.maxSpeed;
+    player.maxSpeed = cfg.maxSpeed * car.speed;
     player.speed = cfg.baseSpeed * 0.6;
     player.goalType = cfg.goalType;
     player.targetDistance = cfg.targetDist;
@@ -111,6 +123,9 @@ function beginGameSession(keepCampaignScore = false, freeMode = false) {
     player.invulnerable = 0;
     player.shield = false;
     player.magnetTimer = 0;
+    player.featherTimer = 0;
+    player.slipTimer = 0;
+    player.airTimer = 0;
     combo.count = 0;
     combo.timer = 0;
 
@@ -126,17 +141,20 @@ function beginGameSession(keepCampaignScore = false, freeMode = false) {
     leonard.wobblePhase = 0;
     leonard.happyTimer = 0;
     leonard.fartBoostTimer = 0;
+    leonard.fartDuration = 3.0 * car.boost;
 
     road.curve = 0;
     road.targetCurve = 0;
     road.curveTimer = 1.8;
     road.roadOffset = 0;
+    road.wind = 0;
+    road.windTarget = 0;
+    road.windTimer = 3;
 
     const isWeightGoal = cfg.goalType === 'weight';
     setText(goalTypeIcon, isFreeMode ? '♾️' : isWeightGoal ? '🍔' : '🏁');
     setText(targetDistDisplay, isFreeMode ? '∞' : isWeightGoal ? cfg.targetWeight : cfg.targetDist);
     setText(targetUnitDisplay, isWeightGoal ? 'kg' : 'm');
-    setText(hudLevelLabel, isFreeMode ? '♾️ FREE MODE • 0s' : TRANSLATIONS[currentLang].levelHud(currentLevel));
     setText(hudZoneIcon, cfg.zoneIcon);
 
     startScreen.classList.add('hidden');
@@ -152,23 +170,24 @@ function beginGameSession(keepCampaignScore = false, freeMode = false) {
     updateLiveTutorialUI();
     updateHUD();
     sfx.startEngine();
-    sfx.startMusic(false, currentLevel, isFreeMode);
+    sfx.startMusic(false, cfg.level || currentLevel, isFreeMode);
     startLoop();
 
     // App wurde während des Ladens in den Hintergrund geschickt
     if (document.visibilityState === 'hidden') pauseGame();
 }
 
-function startGame(keepCampaignScore = false, freeMode = false) {
+function startGame(keepCampaignScore = false, mode = 'campaign') {
     if (isStartingGame) return;
     isStartingGame = true;
     const t = TRANSLATIONS[currentLang];
 
-    showLoadingScreen(freeMode ? t.loadingFree : t.loadingLevel(currentLevel), t.loadingSub);
+    const titles = { free: t.loadingFree, survival: t.modeSurvival, timetrial: `${t.modeTrial} · Lv ${getTrialLevel()}`, daily: t.modeDaily };
+    showLoadingScreen(titles[mode] || t.loadingLevel(currentLevel), mode === 'timetrial' ? t.trialSub : t.loadingSub);
     setTimeout(() => setLoadingProgress(62), 90);
     setTimeout(() => {
         try {
-            beginGameSession(keepCampaignScore, freeMode);
+            beginGameSession(keepCampaignScore, mode);
         } finally {
             isStartingGame = false;
             hideLoadingScreen();
@@ -234,40 +253,125 @@ function formatGoal(cfg) {
     return cfg.goalType === 'weight' ? `🍔 ${cfg.targetWeight} kg` : `🏁 ${cfg.targetDist} m`;
 }
 
-function completeLevel() {
-    if (gameState !== 'PLAYING') return;
-    endRun('LEVEL_COMPLETE');
-    sfx.playLevelWin();
-
-    const levelBonus = currentLevel * 250;
-    player.score += levelBonus;
-    addWalletPoints(levelBonus);
-    commitHighScore();
-    unlockedLevel = Math.max(unlockedLevel, Math.min(TOTAL_LEVELS, currentLevel + 1));
-    saveAllLocalData();
-
-    const t = TRANSLATIONS[currentLang];
-    const isFinalLevel = currentLevel >= TOTAL_LEVELS;
-    const nextLevel = isFinalLevel ? 1 : currentLevel + 1;
-    const nextCfg = getLevelConfig(nextLevel);
-
-    document.getElementById('levelCompleteEmoji').textContent = isFinalLevel ? '👑🏆🏎️' : '🏁🏆';
-    document.getElementById('levelCompleteTitle').textContent = isFinalLevel ? t.allLevelsTitle : t.levelCompleteTitle(currentLevel);
-    document.getElementById('levelCompleteSub').textContent = isFinalLevel ? t.allLevelsSub(playerName) : t.levelCompleteSub(playerName);
-    document.getElementById('lcScore').textContent = Math.floor(player.score);
-    document.getElementById('lcWeight').textContent = `${leonard.weight} kg`;
-    document.getElementById('lcNextTarget').textContent = `Level ${nextLevel} ${nextCfg.zoneIcon} • ${formatGoal(nextCfg)}`;
-    document.getElementById('nextLevelStartBtn').textContent = isFinalLevel ? t.playAgainAllBtn : t.nextLevelBtn;
+function showResult(emoji, title, sub, rows, buttonText) {
+    document.getElementById('levelCompleteEmoji').textContent = emoji;
+    document.getElementById('levelCompleteTitle').textContent = title;
+    document.getElementById('levelCompleteSub').textContent = sub;
+    ['lcScore', 'lcWeight', 'lcNext'].forEach((id, i) => {
+        document.getElementById(`${id}Label`).textContent = rows[i][0];
+        document.getElementById(id === 'lcNext' ? 'lcNextTarget' : id).textContent = rows[i][1];
+    });
+    document.getElementById('nextLevelStartBtn').textContent = buttonText;
 
     hud.classList.add('hidden');
     touchControls.classList.add('hidden');
     levelCompleteScreen.classList.remove('hidden');
 }
 
+function completeLevel() {
+    if (gameState !== 'PLAYING') return;
+    endRun('LEVEL_COMPLETE');
+    sfx.playLevelWin();
+    if (gameMode === 'timetrial') finishTrial();
+    else if (gameMode === 'daily') finishDaily();
+    else finishCampaignLevel();
+    checkAchievements();
+    saveAllLocalData();
+}
+
+function finishTrial() {
+    const t = TRANSLATIONS[currentLang];
+    const key = getTrialKey();
+    const previous = progress.trials[key];
+    const isRecord = !previous || trial.time < previous;
+    const medals = getMedalTimes(activeLevelCfg);
+    const medal = getMedal(activeLevelCfg, trial.time);
+    if (isRecord) {
+        if (trial.time <= medals[0].time && !(previous <= medals[0].time)) progress.stats.golds += 1;
+        progress.trials[key] = Math.round(trial.time * 1000) / 1000;
+    }
+    const next = medals.filter((m) => m.time < progress.trials[key]).pop();
+    showResult(
+        medal || '⏱️',
+        t.trialDone,
+        isRecord ? t.newBest : t.trialSub,
+        [
+            [t.lblTime, `${medal} ${formatTime(trial.time)}`],
+            [t.lblBestTime, formatTime(progress.trials[key])],
+            [t.lblNextMedal, next ? `${next.icon} ${formatTime(next.time)}` : '✅']
+        ],
+        t.restartBtn
+    );
+}
+
+function finishDaily() {
+    const t = TRANSLATIONS[currentLang];
+    player.score += 3000;
+    const { isRecord, reward } = recordDaily(Math.floor(player.score), true);
+    showResult(
+        '📅🏆',
+        t.dailyDone,
+        `${isRecord ? `${t.newBest} ` : ''}${t.dailySub(getDailyStreak())}`,
+        [
+            [t.finalScore, Math.floor(player.score)],
+            [t.lblDailyBest, progress.daily.best],
+            [t.lblReward, reward ? `+${reward} ${t.ptsUnit}` : '✅']
+        ],
+        t.restartBtn
+    );
+}
+
+function finishCampaignLevel() {
+    const { stats } = progress;
+    stats.wins += 1;
+    stats.topLevel = Math.max(stats.topLevel, currentLevel);
+    if (currentDifficulty === 'hard' && currentLevel > 1) stats.hardWins += 1;
+    if (runHits === 0) stats.cleanLevel = Math.max(stats.cleanLevel, currentLevel);
+
+    const levelBonus = currentLevel * 250;
+    player.score += levelBonus;
+    addWalletPoints(levelBonus);
+    commitHighScore();
+    unlockedLevel = Math.max(unlockedLevel, Math.min(TOTAL_LEVELS, currentLevel + 1));
+
+    const t = TRANSLATIONS[currentLang];
+    const isFinalLevel = currentLevel >= TOTAL_LEVELS;
+    const nextLevel = isFinalLevel ? 1 : currentLevel + 1;
+    const nextCfg = getLevelConfig(nextLevel);
+
+    showResult(
+        isFinalLevel ? '👑🏆🏎️' : '🏁🏆',
+        isFinalLevel ? t.allLevelsTitle : t.levelCompleteTitle(currentLevel),
+        isFinalLevel ? t.allLevelsSub(playerName) : t.levelCompleteSub(playerName),
+        [
+            [t.lcScore, Math.floor(player.score)],
+            [t.lcWeight, `${leonard.weight} kg`],
+            [t.lcNext, `Level ${nextLevel} ${nextCfg.zoneIcon} • ${formatGoal(nextCfg)}`]
+        ],
+        isFinalLevel ? t.playAgainAllBtn : t.nextLevelBtn
+    );
+}
+
+// Aus der Pause heraus beendet: Was bis dahin erreicht wurde, zählt trotzdem
+function abandonRun() {
+    if (gameMode === 'daily') recordDaily(Math.floor(player.score), false);
+    else if (gameMode !== 'timetrial') commitHighScore();
+    commitEndlessStats();
+}
+
+function commitEndlessStats() {
+    if (gameMode === 'free') progress.stats.freeSeconds = Math.max(progress.stats.freeSeconds, freeModeElapsed);
+    if (gameMode === 'survival') {
+        progress.survival.stage = Math.max(progress.survival.stage, survival.stage);
+        progress.survival.score = Math.max(progress.survival.score, Math.floor(player.score));
+    }
+}
+
 function returnToMainMenu() {
-    if (gameState === 'PAUSED') commitHighScore();
-    if (gameState === 'LEVEL_COMPLETE' && currentLevel < unlockedLevel) currentLevel += 1;
+    if (gameState === 'PAUSED') abandonRun();
+    if (gameState === 'LEVEL_COMPLETE' && gameMode === 'campaign' && currentLevel < unlockedLevel) currentLevel += 1;
     endRun('START');
+    gameMode = 'campaign';
     isFreeMode = false;
     freeModeElapsed = 0;
     saveAllLocalData();
@@ -301,7 +405,27 @@ function triggerFall(reasonText) {
 function showGameOver(reasonText) {
     gameState = 'GAMEOVER';
     const t = TRANSLATIONS[currentLang];
-    const isNewRecord = commitHighScore();
+    let isNewRecord = false;
+    let bestLabel = t.finalRecord;
+    let best;
+    if (gameMode === 'daily') {
+        isNewRecord = recordDaily(Math.floor(player.score), false).isRecord;
+        bestLabel = t.lblDailyBest;
+        best = progress.daily.best;
+    } else if (gameMode === 'timetrial') {
+        const time = progress.trials[getTrialKey()];
+        bestLabel = t.lblBestTime;
+        best = time ? formatTime(time) : '–';
+    } else {
+        isNewRecord = commitHighScore();
+        best = highScore;
+    }
+    commitEndlessStats();
+    if (gameMode === 'survival') {
+        bestLabel = t.lblStage;
+        best = `${survival.stage} / ${progress.survival.stage}`;
+    }
+    checkAchievements();
     saveAllLocalData();
 
     document.getElementById('gameOverTitle').textContent = t.gameOverTitle(playerName);
@@ -309,7 +433,8 @@ function showGameOver(reasonText) {
     document.getElementById('finalScore').textContent = Math.floor(player.score);
     document.getElementById('finalDist').textContent = `${Math.floor(player.distance)} m`;
     document.getElementById('finalWeight').textContent = `${leonard.weight} kg`;
-    document.getElementById('finalHighScore').textContent = highScore;
+    document.getElementById('finalHighScoreLabel').textContent = bestLabel;
+    document.getElementById('finalHighScore').textContent = best;
     document.getElementById('newRecordBadge').classList.toggle('hidden', !isNewRecord);
 
     hud.classList.add('hidden');
@@ -326,12 +451,20 @@ const SPAWN_TABLES = {
     distance: [
         ['burger', 0.14], ['pizza', 0.10], ['hotdog', 0.10], ['donut', 0.10], ['taco', 0.09],
         ['salad', 0.08], ['beans', 0.11], ['coin', 0.10], ['cone', 0.10], ['oil', 0.08]
+    ],
+    // Tages-Challenge "Münzregen"
+    coins: [
+        ['coin', 0.52], ['burger', 0.08], ['salad', 0.08], ['beans', 0.10], ['cone', 0.13], ['oil', 0.09]
     ]
 };
-const POWERUP_CHANCE = 0.07;
+const POWERUPS = ['shield', 'magnet', 'feather'];
+const POWERUP_CHANCE = 0.09;
+// Rampen und Pfützen, in der Kampagne ab diesen Leveln
+const EXTRA_CHANCE = 0.09;
+const RAMP_FROM_LEVEL = 3;
+const PUDDLE_FROM_LEVEL = 5;
 
-function pickFromTable(table) {
-    let roll = Math.random();
+function pickFromTable(table, roll) {
     for (const [type, share] of table) {
         roll -= share;
         if (roll < 0) return type;
@@ -350,8 +483,18 @@ function addEntity(type, lane, z = 0.01) {
 // Tutorial-Schritte 3–5 warten jeweils auf genau ein Objekt
 const TUTORIAL_TARGETS = { 2: 'coin', 3: 'burger', 4: 'beans' };
 
+function pickExtra(roll) {
+    const type = roll < (activeLevelCfg.rampShare || 0.5) ? 'ramp' : 'puddle';
+    if (gameMode !== 'campaign') return type;
+    return currentLevel >= (type === 'ramp' ? RAMP_FROM_LEVEL : PUDDLE_FROM_LEVEL) ? type : null;
+}
+
 function spawnEntity() {
-    const lane = (Math.random() * 1.5) - 0.75;
+    // Immer gleich viele Zufallszahlen ziehen: sonst liefe eine feste Strecke auseinander,
+    // sobald zwei Fahrten sich unterscheiden
+    const lane = rng.spawn() * 1.5 - 0.75;
+    const kind = rng.spawn();
+    const choice = rng.spawn();
 
     if (tutorialState.active) {
         const target = TUTORIAL_TARGETS[tutorialState.step];
@@ -366,14 +509,16 @@ function spawnEntity() {
         return;
     }
 
-    if (Math.random() < POWERUP_CHANCE) {
-        const type = player.shield || Math.random() < 0.5 ? 'magnet' : 'shield';
-        if (!hasOpenEntity(type)) {
-            addEntity(type, lane);
-            return;
-        }
+    let type = null;
+    if (kind < POWERUP_CHANCE) {
+        type = POWERUPS[Math.floor(choice * POWERUPS.length)];
+        if (type === 'shield' && player.shield) type = 'magnet';
+        if (hasOpenEntity(type)) type = null;
+    } else if (kind < POWERUP_CHANCE + (activeLevelCfg.extraChance || EXTRA_CHANCE)) {
+        type = pickExtra(choice);
     }
-    addEntity(pickFromTable(SPAWN_TABLES[player.goalType === 'weight' ? 'weight' : 'distance']), lane);
+    const table = activeLevelCfg.spawnTable || (player.goalType === 'weight' ? 'weight' : 'distance');
+    addEntity(type || pickFromTable(SPAWN_TABLES[table], choice), lane);
 }
 
 // --- PHYSIK & SPIELLOGIK UPDATE ---
@@ -386,6 +531,7 @@ function update(dt) {
 
     if (isFreeMode) {
         freeModeElapsed += dt;
+        if (gameMode === 'survival') updateSurvival();
         activeLevelCfg = getLevelConfig(currentLevel);
     }
 
@@ -398,18 +544,30 @@ function update(dt) {
     }
     updateRoadAndSteering(dt);
     updateBalance(dt);
-    if (isOffTheRoof() && !rescueInTutorial()) {
+    if (gameMode === 'timetrial') updateTrial(dt);
+    if (isOffTheRoof() && !rescueInTutorial() && !rescueWithLife()) {
         const side = leonard.balance < leonard.sweetSpot ? 'left' : 'right';
         triggerFall(TRANSLATIONS[currentLang].fallReason(playerName, side));
         return;
     }
     updateTimers(dt);
+    updateLiveStats(dt);
     updateTutorial(dt);
     updateEntities(dt);
     updateEffects(dt);
 
     if (tutorialState.active) updateTutorialProgress();
     updateHUD();
+}
+
+// Einmal pro Sekunde reicht für Erfolge, die während der Fahrt fallen können
+function updateLiveStats(dt) {
+    statsTimer -= dt;
+    if (statsTimer > 0) return;
+    statsTimer = 1;
+    progress.stats.maxWeight = Math.max(progress.stats.maxWeight, leonard.weight);
+    commitEndlessStats();
+    checkAchievements();
 }
 
 function updateFalling(dt) {
@@ -454,10 +612,13 @@ function updateSpeedAndScore(dt) {
     const difficultyBonus = tutorialState.active
         ? 0
         : isFreeMode
-            ? Math.min(420, freeModeElapsed * 7.5 + player.distance * 0.06)
+            ? Math.min(420, getEndlessTime() * 7.5 + player.distance * 0.06)
             : Math.min(220, player.distance * 0.12);
 
-    let targetSpeed = activeLevelCfg.baseSpeed + difficultyBonus;
+    let targetSpeed = gameMode === 'timetrial'
+        ? getTrialSpeed(activeLevelCfg, trial.flow, player.distance)
+        : activeLevelCfg.baseSpeed + difficultyBonus;
+    targetSpeed *= getCarStats().speed;
     if (boosting) {
         targetSpeed = Math.max(targetSpeed + 280, 880 + difficultyBonus * 0.6);
     }
@@ -480,23 +641,45 @@ function hasReachedGoal() {
 function updateRoadAndSteering(dt) {
     road.curveTimer -= dt;
     if (road.curveTimer <= 0) {
-        road.targetCurve = (Math.random() * 2 - 1) * activeLevelCfg.maxCurve;
-        const minInterval = isFreeMode ? Math.max(0.75, 2.2 - freeModeElapsed * 0.015) : Math.max(1.4, 3.2 - currentLevel * 0.03);
-        road.curveTimer = minInterval + Math.random() * 1.1;
+        road.targetCurve = (rng.curve() * 2 - 1) * activeLevelCfg.maxCurve;
+        const minInterval = isFreeMode ? Math.max(0.75, 2.2 - getEndlessTime() * 0.015) : Math.max(1.4, 3.2 - activeLevelCfg.difficultyLevel * 0.03);
+        road.curveTimer = minInterval + rng.curve() * 1.1;
     }
     road.curve += (road.targetCurve - road.curve) * (isFreeMode ? 2.3 : 1.8) * dt;
     road.roadOffset += player.speed * dt;
 
-    const steerInput = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    player.vx += steerInput * 4.6 * dt;
-    player.vx *= Math.pow(0.035, dt);
-    player.x += (player.vx - road.curve * 0.32 * (player.speed / 420)) * dt;
+    updateWind(dt);
+    const steerInput = getSteerInput();
+    const surface = ZONE_PHYSICS[activeLevelCfg.zone] || {};
+    const slipping = player.slipTimer > 0;
+    let grip = getCarStats().grip * settings.steerSensitivity * (surface.steer || 1);
+    if (player.airTimer > 0) grip *= 0.4;
+    else if (slipping) grip *= 0.35;
+    player.vx += steerInput * 4.6 * grip * dt;
+    // Anteil des Seitwärtsschwungs, der nach einer Sekunde übrig ist: auf Glätte deutlich mehr
+    player.vx *= Math.pow(slipping ? 0.35 : surface.drag || 0.035, dt);
+    player.x += (player.vx + road.wind * 0.3 - road.curve * 0.32 * (player.speed / 420)) * dt;
     if (Math.abs(player.x) > 0.92) {
         // An der Leitplanke endet die Seitwärtsbewegung
         player.x = Math.sign(player.x) * 0.92;
         if (player.vx * player.x > 0) player.vx = 0;
     }
     player.steerAngle += (steerInput * 0.32 - player.steerAngle) * Math.min(1, 10 * dt);
+}
+
+// Nachtwüste: Böen drücken Auto und Bob zur Seite, kündigen sich aber durch den Sand an
+function updateWind(dt) {
+    if (!(ZONE_PHYSICS[activeLevelCfg.zone] || {}).wind) {
+        road.wind = road.windTarget = 0;
+        return;
+    }
+    road.windTimer -= dt;
+    if (road.windTimer <= 0) {
+        const calm = road.windTarget !== 0;
+        road.windTarget = calm ? 0 : (rng.wind() < 0.5 ? -1 : 1) * (0.55 + rng.wind() * 0.45);
+        road.windTimer = calm ? 2 + rng.wind() * 2 : 1.4 + rng.wind() * 1.2;
+    }
+    road.wind += (road.windTarget - road.wind) * Math.min(1, 1.8 * dt);
 }
 
 function isInSweetSpot() {
@@ -509,13 +692,13 @@ function moveSweetSpot(dt) {
         const maxShift = tutorialState.active
             ? 0.24
             : isFreeMode
-                ? Math.min(0.62, 0.34 + (freeModeElapsed / 25) * 0.03)
-                : Math.min(0.55, 0.32 + currentLevel * 0.006);
+                ? Math.min(0.62, 0.34 + (getEndlessTime() / 25) * 0.03)
+                : Math.min(0.55, 0.32 + activeLevelCfg.difficultyLevel * 0.006);
         // Begrenzter Sprung statt beliebiger neuer Position: die Zone bleibt erreichbar
-        const hop = (Math.random() * 2 - 1) * getMaxSweetHop() + road.curve * 0.1;
+        const hop = (rng.sweet() * 2 - 1) * getMaxSweetHop() + road.curve * 0.1;
         leonard.sweetTarget = Math.max(-maxShift, Math.min(maxShift, leonard.sweetTarget + hop));
-        const minInterval = isFreeMode ? Math.max(0.9, 1.8 - freeModeElapsed * 0.01) : Math.max(1.2, 2.3 - currentLevel * 0.02);
-        leonard.sweetTimer = minInterval + Math.random() * 0.7;
+        const minInterval = isFreeMode ? Math.max(0.9, 1.8 - getEndlessTime() * 0.01) : Math.max(1.2, 2.3 - activeLevelCfg.difficultyLevel * 0.02);
+        leonard.sweetTimer = minInterval + rng.sweet() * 0.7;
     }
     leonard.sweetSpot += (leonard.sweetTarget - leonard.sweetSpot) * (isFreeMode ? 2.7 : 2.2) * dt;
 }
@@ -528,8 +711,11 @@ function updateBalance(dt) {
 
     const balInput = (keys.balRight ? 1 : 0) - (keys.balLeft ? 1 : 0);
     const hazard = tutorialState.active ? 0.25 : diff.balanceHazardMult;
-    const roadPush = (road.curve * 0.45 - player.vx * 0.28) * massFactor * hazard;
-    const playerControl = balInput * (2.15 / Math.sqrt(massFactor));
+    // In der Luft wirkt keine Fliehkraft
+    const roadPush = player.airTimer > 0
+        ? 0
+        : (road.curve * 0.45 - player.vx * 0.28 + road.wind * 0.3) * massFactor * hazard / getCarStats().stability;
+    const playerControl = balInput * settings.balanceSensitivity * (2.15 / Math.sqrt(massFactor));
     leonard.balanceVel += (playerControl + roadPush) * dt;
     leonard.balanceVel *= Math.pow(0.06, dt);
     leonard.balance += leonard.balanceVel * dt;
@@ -574,6 +760,12 @@ function updateTimers(dt) {
     leonard.happyTimer = Math.max(0, leonard.happyTimer - dt);
     player.invulnerable = Math.max(0, player.invulnerable - dt);
     player.magnetTimer = Math.max(0, player.magnetTimer - dt);
+    player.featherTimer = Math.max(0, player.featherTimer - dt);
+    player.slipTimer = Math.max(0, player.slipTimer - dt);
+    if (player.airTimer > 0) {
+        player.airTimer = Math.max(0, player.airTimer - dt);
+        if (player.airTimer === 0) landAfterJump();
+    }
     tutorialState.safeCooldown = Math.max(0, tutorialState.safeCooldown - dt);
 
     if (combo.timer > 0) {
@@ -637,16 +829,20 @@ function getComboMultiplier() {
 function registerPickup(points) {
     combo.count += 1;
     combo.timer = combo.window;
+    progress.stats.bestChain = Math.max(progress.stats.bestChain, combo.count);
     const total = points * getComboMultiplier();
     player.score += total;
     return total;
 }
 
 function isAttractedByMagnet(type) {
-    if (type === 'coin' || type === 'beans' || type === 'shield') return true;
+    if (type === 'coin' || type === 'beans' || type === 'shield' || type === 'feather') return true;
     // Dickmacher helfen nur in Gewichts-Levels, Salat nur in den anderen
     return player.goalType === 'weight' ? Boolean(FOOD_STATS[type]) : type === 'salad';
 }
+
+// Darüber fliegt man nach einer Rampe hinweg
+const GROUND_OBJECTS = ['cone', 'oil', 'puddle', 'ramp'];
 
 function updateEntities(dt) {
     spawnTimer -= dt * (player.speed / 420);
@@ -668,7 +864,8 @@ function updateEntities(dt) {
         if (player.magnetTimer > 0 && ent.z > 0.3 && isAttractedByMagnet(ent.type)) {
             ent.lane += (player.x - ent.lane) * Math.min(1, 6 * dt);
         }
-        if (ent.z >= 0.83 && ent.z <= 0.93 && Math.abs(ent.lane - player.x) < 0.26) {
+        const reachable = player.airTimer <= 0 || !GROUND_OBJECTS.includes(ent.type);
+        if (reachable && ent.z >= 0.83 && ent.z <= 0.93 && Math.abs(ent.lane - player.x) < 0.26) {
             ent.collected = true;
             collectEntity(ent.type);
         }
@@ -700,7 +897,8 @@ function collectEntity(type) {
         if (tutorialState.active && tutorialState.step === 3) advanceTutorialStep(4);
     } else if (type === 'coin') {
         sfx.playCoin();
-        const base = leonard.fartBoostTimer > 0 ? 250 : 100;
+        const base = Math.round((leonard.fartBoostTimer > 0 ? 250 : 100) * (getCarStats().coins || 1));
+        progress.stats.coins += 1;
         const pts = registerPickup(base);
         addWalletPoints(base);
         spawnParticles(x, y, '#fde047', 10);
@@ -731,9 +929,43 @@ function collectEntity(type) {
         registerPickup(100);
         spawnParticles(x, y - 30, '#f87171', 14);
         addFloatingText(t.floatMagnet, x, y - 50, '#fca5a5');
+    } else if (type === 'feather') {
+        sfx.playUnlock();
+        player.featherTimer = player.featherDuration;
+        registerPickup(100);
+        spawnParticles(x, y - 30, '#f8fafc', 14);
+        addFloatingText(t.floatFeather, x, y - 50, '#e9d5ff');
+    } else if (type === 'ramp') {
+        sfx.playJump();
+        player.airTimer = player.airDuration;
+        player.slipTimer = 0;
+        progress.stats.jumps += 1;
+        const pts = registerPickup(200);
+        addFloatingText(`${t.floatRamp} +${pts}`, x, y - 60, '#fdba74');
+    } else if (type === 'puddle') {
+        sfx.playBump();
+        vibrate(25);
+        player.slipTimer = 1.1;
+        leonard.balanceVel += (player.vx < 0 ? -1 : 1) * 0.3 / getCarStats().stability;
+        const icy = activeLevelCfg.zone === 'winter';
+        spawnParticles(x, y, icy ? '#e0f2fe' : '#38bdf8', 14);
+        addFloatingText(icy ? t.floatIce : t.floatPuddle, x, y - 35, '#7dd3fc');
     } else {
         hitObstacle(type, x, y);
     }
+}
+
+function landAfterJump() {
+    const x = getRoadXAtZ(PLAYER_Z, player.x);
+    leonard.balanceVel += (leonard.balance < leonard.sweetSpot ? -1 : 1) * 0.22 / getCarStats().stability;
+    spawnParticles(x, getScreenYAtZ(PLAYER_Z) + 8, 'rgba(229, 231, 235, 0.8)', 12);
+    vibrate(20);
+}
+
+function getJumpHeight() {
+    if (player.airTimer <= 0) return 0;
+    const t = player.airTimer / player.airDuration;
+    return 4 * t * (1 - t) * Math.min(95, view.h * 0.12);
 }
 
 function hitObstacle(type, x, y) {
@@ -753,9 +985,11 @@ function hitObstacle(type, x, y) {
     vibrate(45);
     combo.count = 0;
     combo.timer = 0;
+    runHits += 1;
+    trial.flow = 0;
     const isCone = type === 'cone';
     const knockDir = Math.random() > 0.5 ? 1 : -1;
-    leonard.balanceVel += knockDir * (isCone ? 1.25 : 1.5) * (tutorialState.active ? 0.35 : 1.0);
+    leonard.balanceVel += knockDir * (isCone ? 1.25 : 1.5) * (tutorialState.active ? 0.35 : 1.0) / getCarStats().stability;
     player.speed *= tutorialState.active ? 0.88 : 0.72;
     spawnParticles(x, y, isCone ? '#f97316' : '#6366f1', 12);
     addFloatingText(TRANSLATIONS[currentLang][isCone ? 'floatCone' : 'floatOil'], x, y - 35, '#f87171');
@@ -810,24 +1044,33 @@ function updateEffects(dt) {
 }
 
 // --- HUD AKTUALISIEREN ---
+function getHudLabel(t) {
+    if (gameMode === 'free') return `♾️ FREE MODE • ${Math.floor(freeModeElapsed)}s`;
+    if (gameMode === 'survival') return `${'❤️'.repeat(survival.lives)}${'🖤'.repeat(SURVIVAL_LIVES - survival.lives)} ${survival.stage}`;
+    if (gameMode === 'timetrial') return `⏱️ ${formatTime(trial.time, 1)}`;
+    if (gameMode === 'daily') return `${t.modeDaily} ${DAILY_MODS[activeLevelCfg.mod].icon}`;
+    return t.levelHud(currentLevel);
+}
+
 function updateHUD() {
     const t = TRANSLATIONS[currentLang];
     setText(scoreDisplay, Math.floor(player.score));
     setText(weightDisplay, leonard.weight);
 
-    let progress = 1;
+    setText(hudLevelLabel, getHudLabel(t));
+    let share = 1;
     if (isFreeMode) {
-        setText(hudLevelLabel, `♾️ FREE MODE • ${Math.floor(freeModeElapsed)}s`);
         setText(hudZoneIcon, activeLevelCfg.zoneIcon);
+        if (gameMode === 'survival') share = (freeModeElapsed % SURVIVAL_STAGE_SECONDS) / SURVIVAL_STAGE_SECONDS;
         setText(distDisplay, Math.floor(player.distance));
     } else if (player.goalType === 'weight') {
         setText(distDisplay, leonard.weight);
-        progress = (leonard.weight - player.startWeight) / Math.max(1, player.targetWeight - player.startWeight);
+        share = (leonard.weight - player.startWeight) / Math.max(1, player.targetWeight - player.startWeight);
     } else {
         setText(distDisplay, Math.floor(player.distance));
-        progress = player.distance / player.targetDistance;
+        share = player.distance / player.targetDistance;
     }
-    setTransform(levelProgressBar, `scaleX(${Math.max(0, Math.min(1, progress)).toFixed(3)})`);
+    setTransform(levelProgressBar, `scaleX(${Math.max(0, Math.min(1, share)).toFixed(3)})`);
 
     setText(fatLevelBadge, leonard.weight < 210 ? t.weightTier1 : leonard.weight < 250 ? t.weightTier2(playerName) : t.weightTier3);
 
@@ -860,4 +1103,11 @@ function updateHUD() {
     setHidden(shieldBadge, !player.shield);
     setHidden(magnetBadge, player.magnetTimer <= 0);
     setText(magnetBadge, `🧲 ${Math.ceil(player.magnetTimer)}s`);
+    setHidden(featherBadge, player.featherTimer <= 0);
+    setText(featherBadge, `🪶 ${Math.ceil(player.featherTimer)}s`);
+    setHidden(flowBadge, gameMode !== 'timetrial');
+    setText(flowBadge, `⚡ ${Math.round(trial.flow * 100)}%`);
+    const gust = Math.abs(road.wind) > 0.3;
+    setHidden(windBadge, !gust);
+    if (gust) setText(windBadge, road.wind > 0 ? '💨 ▶' : '◀ 💨');
 }

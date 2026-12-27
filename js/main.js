@@ -5,6 +5,7 @@ function renderFrame() {
     drawRoad();
     drawSceneryAndEntities();
     drawCarAndLeonard();
+    drawWeather();
     drawParticlesAndText();
     drawSpeedLines();
 }

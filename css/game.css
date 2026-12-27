@@ -92,3 +92,28 @@ button {
     background-color: transparent;
     background-image: none;
 }
+
+/* Regler in den Einstellungen: groß genug für den Daumen */
+.settings-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    height: 28px;
+    background: transparent;
+    touch-action: pan-y;
+    cursor: pointer;
+}
+.settings-slider::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 4px;
+    background: #374151;
+}
+.settings-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    margin-top: -8px;
+    border-radius: 50%;
+    background: #facc15;
+    border: 3px solid #111827;
+}

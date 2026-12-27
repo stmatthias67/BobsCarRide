@@ -1,7 +1,21 @@
+// Vier Balken; 50 % entspricht dem Startauto
+function renderCarStats(stats, t) {
+    const bars = Object.keys(t.carStats).map((key) => {
+        const share = Math.max(8, Math.min(100, 50 + (stats[key] - 1) * (key === 'boost' ? 90 : key === 'speed' ? 280 : 160)));
+        return `<div class="flex items-center gap-1.5">
+            <span class="text-[0.625rem] text-gray-300 w-14 truncate">${t.carStats[key]}</span>
+            <span class="flex-1 h-1.5 bg-gray-800 rounded-full overflow-hidden"><span class="block h-full rounded-full ${stats[key] >= 1 ? 'bg-emerald-400' : 'bg-orange-400'}" style="width:${share.toFixed(0)}%"></span></span>
+        </div>`;
+    }).join('');
+    const coins = stats.coins ? `<div class="col-span-2 text-[0.6875rem] text-yellow-300">${t.carCoins}</div>` : '';
+    return `<div class="order-last w-full grid grid-cols-2 gap-x-3 gap-y-1">${bars}${coins}</div>`;
+}
+
 function renderShopModal() {
     const container = document.getElementById('shopItemsContainer');
     if (!container) return;
     updateWalletDisplays();
+    updateModeButtons();
 
     const tabCarsBtn = document.getElementById('shopTabCars');
     const tabSkinsBtn = document.getElementById('shopTabSkins');
@@ -27,13 +41,13 @@ function renderShopModal() {
         const canAfford = walletPoints >= item.price;
 
         const card = document.createElement('div');
-        card.className = `p-3 rounded-2xl border flex items-center justify-between gap-3 ${
+        card.className = `p-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2 ${
             isEquipped ? 'bg-emerald-950/50 border-emerald-400' : 'bg-gray-950/80 border-white/15'
         }`;
 
         const swatchColor = activeShopTab === 'cars' ? item.bodyMid : item.shirtMid;
         const displayName = activeShopTab === 'skins'
-            ? item.name.replace('Koloss', playerName)
+            ? item.name.replace(/koloss/i, playerName)
             : item.name;
         const tShop = TRANSLATIONS[currentLang] || TRANSLATIONS.de;
         const ptsLabel = tShop.ptsUnit || 'Pkt';
@@ -42,15 +56,16 @@ function renderShopModal() {
             : `${tShop.shopPrice || 'Preis'}: ${item.price} ${ptsLabel}`;
 
         card.innerHTML = `
-            <div class="flex items-center gap-3 min-w-0">
+            <div class="flex flex-1 items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-xl shrink-0 border-2 border-white/25 flex items-center justify-center text-xl shadow" style="background: ${swatchColor}">
                     ${activeShopTab === 'cars' ? '🏎️' : '🍔'}
                 </div>
                 <div class="min-w-0">
                     <div class="font-bold text-sm text-white leading-tight">${escapeHTML(displayName)}</div>
-                    <div class="text-[11px] text-gray-400">${escapeHTML(statusText)}</div>
+                    <div class="text-[0.6875rem] text-gray-400">${escapeHTML(statusText)}</div>
                 </div>
             </div>
+            ${activeShopTab === 'cars' ? renderCarStats(item.stats, tShop) : ''}
         `;
 
         const actionBtn = document.createElement('button');
@@ -89,6 +104,7 @@ function renderShopModal() {
                     selectedSkinId = item.id;
                 }
                 sfx.playUnlock();
+                checkAchievements();
                 saveAllLocalData();
                 renderShopModal();
                 redrawPreviewCanvas();
@@ -118,6 +134,8 @@ function redrawPreviewCanvas() {
     player.steerAngle = 0;
     player.speed = player.baseSpeed;
     player.shield = false;
+    player.airTimer = 0;
+    road.wind = 0;
     leonard.balance = 0;
     leonard.weight = activeLevelCfg.startWeight;
     leonard.fatScale = getFatScale(leonard.weight);
@@ -235,13 +253,15 @@ function applyPlayerNameToUI() {
         if (mode === 'hard' && t.diffHard) btn.textContent = t.diffHard;
     });
     document.getElementById('cardCtrlTitle').textContent = t.cardCtrlTitle;
-    document.getElementById('cardCtrlDesc').textContent = t.cardCtrlDesc;
+    document.getElementById('cardCtrlDesc').textContent = withKeyLabels(t.cardCtrlDesc);
     document.getElementById('cardSnackTitle').textContent = t.cardSnackTitle;
     document.getElementById('cardSnackDesc').innerHTML = t.cardSnackDescHTML(safeName);
     document.getElementById('cardBeanTitle').textContent = t.cardBeanTitle;
     document.getElementById('cardBeanDesc').textContent = t.cardBeanDesc;
     document.getElementById('cardPowerTitle').textContent = t.cardPowerTitle;
     document.getElementById('cardPowerDesc').textContent = t.cardPowerDesc;
+    document.getElementById('cardRoadTitle').textContent = t.cardRoadTitle;
+    document.getElementById('cardRoadDesc').textContent = t.cardRoadDesc.replace('Bob', playerName).replace('Боба', playerName);
     document.getElementById('levelSelectHeader').textContent = t.levelSelectHeader;
     document.getElementById('toggleLevelGridBtn').textContent = t.toggleLevelGrid;
     document.getElementById('startBtn').textContent = t.startLevelBtn(currentLevel);
@@ -251,7 +271,7 @@ function applyPlayerNameToUI() {
     document.getElementById('hudRecordLabel').textContent = t.hudRecord;
     document.getElementById('tiltLeftLabel').textContent = t.tiltLeft;
     document.getElementById('tiltRightLabel').textContent = t.tiltRight;
-    balanceControlHint.textContent = isTouchDevice ? t.balanceHintTouch : t.balanceHint;
+    balanceControlHint.textContent = isTouchDevice ? t.balanceHintTouch : withKeyLabels(t.balanceHint);
     document.getElementById('fartBoostLabel').textContent = t.fartBoost;
 
     document.getElementById('lcScoreLabel').textContent = t.lcScore;
@@ -271,6 +291,7 @@ function applyPlayerNameToUI() {
     document.getElementById('resumeBtn').textContent = t.resumeBtn;
     document.getElementById('pauseRestartBtn').textContent = t.pauseRestartBtn;
     document.getElementById('pauseMenuBtn').textContent = t.menuBtn;
+    document.getElementById('pauseSettingsBtn').textContent = `⚙️ ${t.setTitle}`;
     pauseBtn.setAttribute('aria-label', t.pauseTitle);
     document.getElementById('openTutorialBtnText').textContent = t.tutBtn;
     document.getElementById('skipLiveTutBtn').textContent = t.liveTutSkip;
@@ -279,8 +300,6 @@ function applyPlayerNameToUI() {
     if (walletLabelEl && t.walletLabel) walletLabelEl.textContent = t.walletLabel;
     const openShopBtnEl = document.getElementById('openShopBtn');
     if (openShopBtnEl && t.openShopBtn) openShopBtnEl.textContent = t.openShopBtn;
-    const freeModeBtnEl = document.getElementById('freeModeBtn');
-    if (freeModeBtnEl && t.freeModeBtn) freeModeBtnEl.textContent = t.freeModeBtn;
     if (devCodeInput && t.codePlaceholder) devCodeInput.placeholder = t.codePlaceholder;
     if (applyDevCodeBtn && t.codeOkBtn) applyDevCodeBtn.textContent = t.codeOkBtn;
 
@@ -309,6 +328,7 @@ function applyPlayerNameToUI() {
 
     updateLiveTutorialUI();
     updateLevelSelectorUI();
+    renderSettings();
 }
 
 function advanceTutorialStep(nextStep) {
@@ -352,8 +372,8 @@ function updateLiveTutorialUI() {
         badgeEl.textContent = t.liveTutBadge(stepIdx + 1, totalSteps);
     }
     if (iconEl) iconEl.textContent = currentStepData.icon;
-    if (titleEl) titleEl.textContent = currentStepData.title;
-    if (descEl) descEl.textContent = currentStepData.desc;
+    if (titleEl) titleEl.textContent = withKeyLabels(currentStepData.title);
+    if (descEl) descEl.textContent = withKeyLabels(currentStepData.desc);
 
     updateTutorialProgress();
 
@@ -367,6 +387,7 @@ function updateLiveTutorialUI() {
             } else {
                 liveTutCounterSteer.textContent = t.liveTutCenterOk || '⚖️ KEEP THE BURGER IN THE GREEN ZONE!';
             }
+            liveTutCounterSteer.textContent = withKeyLabels(liveTutCounterSteer.textContent);
         } else {
             liveTutCounterSteer.classList.add('hidden');
         }
@@ -418,7 +439,7 @@ const devCodeStatus = document.getElementById('devCodeStatus');
 function showDevCodeMessage(msg, isSuccess) {
     if (!devCodeStatus) return;
     devCodeStatus.textContent = msg;
-    devCodeStatus.className = `text-[10px] font-bold px-2 py-0.5 rounded-lg bg-gray-950/95 border shadow ${
+    devCodeStatus.className = `text-[0.625rem] font-bold px-2 py-0.5 rounded-lg bg-gray-950/95 border shadow ${
         isSuccess ? 'text-emerald-300 border-emerald-400/50' : 'text-red-300 border-red-400/50'
     }`;
     devCodeStatus.classList.remove('hidden');
@@ -488,6 +509,7 @@ function selectLevel(level) {
 }
 
 function updateLevelSelectorUI() {
+    updateModeButtons();
     const cfg = getLevelConfig(currentLevel);
     const t = TRANSLATIONS[currentLang];
     document.getElementById('selectedLevelText').textContent = currentLevel === 1 ? 'LEVEL 1 (TUTORIAL)' : `LEVEL ${currentLevel}`;
@@ -501,7 +523,7 @@ function updateLevelSelectorUI() {
 }
 
 function renderLevelGrid() {
-    // 40 Buttons nur bauen, wenn das Raster offen ist
+    // Die Buttons nur bauen, wenn das Raster offen ist
     if (levelGrid.classList.contains('hidden')) return;
     levelGrid.innerHTML = '';
     for (let i = 1; i <= TOTAL_LEVELS; i++) {

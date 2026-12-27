@@ -236,6 +236,306 @@ const tests = {
             { highScore: 0, unlockedLevel: 1, walletPoints: 0, ownedCars: ['rosso'], selectedCarId: 'rosso', playerName: 'Bob' });
     },
 
+    async 'Zeitfahren und Tages-Challenge: gleiche Strecke bei jedem Versuch'(page) {
+        const r = await page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+            unlockedLevel = 60; currentLevel = 52;
+            const track = (mode) => {
+                beginGameSession(false, mode);
+                const log = [];
+                const add = addEntity;
+                window.addEntity = (type, lane, z) => { log.push(`${type}@${lane.toFixed(3)}`); return add(type, lane, z); };
+                for (let i = 0; i < 1200 && gameState === 'PLAYING'; i++) {
+                    leonard.balance = leonard.sweetSpot; leonard.balanceVel = 0;
+                    update(1 / 60);
+                    log.push(road.targetCurve.toFixed(3), road.windTarget.toFixed(3), leonard.sweetTarget.toFixed(3));
+                }
+                window.addEntity = add;
+                return log.join();
+            };
+            const same = {};
+            for (const mode of ['timetrial', 'daily', 'campaign']) same[mode] = track(mode) === track(mode);
+            const days = new Set(Array.from({ length: 60 }, (_, i) => JSON.stringify(getDailyConfig(getDayKey(i)))));
+            const fixed = createSeededRandom('daily/2026-12-27');
+            return { same, days: days.size, fixed: [fixed(), fixed()] };
+        });
+        assert.deepEqual(r.same, { timetrial: true, daily: true, campaign: false });
+        assert.equal(r.days, 60);
+        // Fester Wert: Jedes Gerät muss dieselbe Folge berechnen
+        assert.deepEqual(r.fixed, [0.8424808442790438, 0.39283419372180206]);
+    },
+
+    async 'Zeitfahren: Bestzeit, Medaille und Neustart im selben Modus'(page) {
+        const r = await page.evaluate(() => {
+            unlockedLevel = 30; currentLevel = 12; highScore = 0;
+            const finish = (time) => {
+                beginGameSession(false, 'timetrial');
+                trial.time = time;
+                completeLevel();
+                return [document.getElementById('levelCompleteEmoji').textContent, progress.trials['normal:12'], progress.stats.golds];
+            };
+            const gold = getMedalTimes((currentLevel = 12, getTrialConfig()))[0].time;
+            const runs = [finish(gold * 2), finish(gold - 1), finish(gold + 1), finish(gold - 2)];
+            document.getElementById('nextLevelStartBtn').click();
+            const after = { gameMode, currentLevel, unlockedLevel, highScore };
+            return { gold, runs, after, format: [formatTime(65.239), formatTime(9.999), formatTime(59.999, 1), formatTime(120)] };
+        });
+        assert.deepEqual(r.format, ['1:05.23', '0:09.99', '0:59.9', '2:00.00']);
+        assert.deepEqual(r.runs.map((x) => x[0]), ['⏱️', '🥇', r.runs[2][0], '🥇']);
+        assert.ok(Math.abs(r.runs[2][1] - (r.gold - 1)) < 0.01, 'langsamere Fahrt überschreibt die Bestzeit');
+        assert.ok(Math.abs(r.runs[3][1] - (r.gold - 2)) < 0.01);
+        assert.equal(r.runs[3][2], 1, 'Gold derselben Strecke zählt nur einmal');
+        assert.deepEqual(r.after, { gameMode: 'timetrial', currentLevel: 12, unlockedLevel: 30, highScore: 0 });
+    },
+
+    async 'Zeitfahren: grüne Zone baut Schwung auf, Treffer nimmt ihn'(page) {
+        const r = await page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+            unlockedLevel = 30; currentLevel = 5;
+            beginGameSession(false, 'timetrial');
+            for (let i = 0; i < 200; i++) { leonard.balance = leonard.sweetSpot; leonard.balanceVel = 0; entities.length = 0; update(1 / 60); }
+            const flow = trial.flow;
+            hitObstacle('cone', 0, 0);
+            return [flow, trial.flow];
+        });
+        assert.ok(r[0] > 0.5);
+        assert.equal(r[1], 0);
+    },
+
+    async 'Tages-Challenge: Belohnung einmal pro Tag, Serie, gleiche Startwerte für alle'(page) {
+        const r = await page.evaluate(() => {
+            const start = (car, diff) => {
+                selectedCarId = car; currentDifficulty = diff; currentLevel = 1;
+                beginGameSession(false, 'daily');
+                return [player.maxSpeed, leonard.weight, activeLevelCfg.targetDist, leonard.fartDuration, getDiffSettings() === DIFFICULTY_CONFIGS.normal];
+            };
+            const states = [start('rosso', 'easy'), start('rocket', 'hard')];
+            progress.daily = { key: getDayKey(-1), best: 99999, streak: 3, lastDone: getDayKey(-1) };
+            const before = walletPoints;
+            const rewards = [recordDaily(1000, true), recordDaily(500, true), recordDaily(2000, false)];
+            const lost = (progress.daily.lastDone = getDayKey(-2), getDailyStreak());
+            return { states, rewards, best: progress.daily.best, streak: progress.daily.streak, lost, paid: walletPoints - before };
+        });
+        assert.deepEqual(r.states[0], r.states[1]);
+        assert.deepEqual(r.rewards, [{ isRecord: true, reward: 3500 }, { isRecord: false, reward: 0 }, { isRecord: true, reward: 0 }]);
+        assert.deepEqual([r.best, r.streak, r.lost, r.paid], [2000, 4, 0, 3500]);
+    },
+
+    async 'Überleben: drei Leben, Etappen, danach Game Over'(page) {
+        const r = await page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+            beginGameSession(false, 'survival');
+            const fall = () => { player.invulnerable = 0; leonard.balance = 5; update(1 / 60); return [survival.lives, gameState]; };
+            const log = [fall(), fall()];
+            freeModeElapsed = 59.99;
+            leonard.balance = leonard.sweetSpot;
+            update(1 / 30);
+            log.push([survival.lives, survival.stage]);
+            log.push(fall(), fall());
+            for (let i = 0; i < 90; i++) update(1 / 60);
+            return { log, end: gameState, best: progress.survival.stage, label: document.getElementById('finalHighScore').textContent };
+        });
+        assert.deepEqual(r.log, [[2, 'PLAYING'], [1, 'PLAYING'], [2, 3], [1, 'PLAYING'], [1, 'FALLING']]);
+        assert.deepEqual([r.end, r.best, r.label], ['GAMEOVER', 3, '3 / 3']);
+    },
+
+    async 'Rampe hebt über Hindernisse, Pfütze nimmt Lenkung, Feder macht leicht'(page) {
+        const r = await page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+            currentLevel = 2;
+            beginGameSession();
+            const put = (type) => { entities.length = 0; entities.push({ type, lane: player.x, z: 0.88 }); update(1 / 120); };
+            const steer = () => { player.vx = 0; keys.right = true; entities.length = 0; update(1 / 60); keys.right = false; const v = player.vx; player.vx = 0; player.x = 0; return v; };
+            const out = { grip: steer() };
+            put('ramp');
+            update(1 / 60);
+            out.air = [player.airTimer > 0, getJumpHeight() > 0, progress.stats.jumps];
+            put('cone');
+            out.missed = runHits;
+            player.airTimer = 0;
+            put('cone');
+            out.hit = runHits;
+            player.x = 0; leonard.balance = leonard.sweetSpot;
+            put('puddle');
+            out.slip = steer() / out.grip;
+            const heavy = getMassFactor(leonard.weight);
+            put('feather');
+            out.light = getMassFactor(leonard.weight) / heavy;
+            return out;
+        });
+        assert.deepEqual(r.air, [true, true, 1]);
+        assert.deepEqual([r.missed, r.hit], [0, 1]);
+        assert.ok(r.slip < 0.5, `Lenkung auf der Pfütze: ${r.slip}`);
+        assert.ok(r.light < 0.7, `Gewicht mit Feder: ${r.light}`);
+    },
+
+    async 'neue Zonen: Winterstraße rutscht, Nachtwüste hat Windböen'(page) {
+        const r = await page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+            unlockedLevel = 60;
+            const glide = (level) => {
+                currentLevel = level; beginGameSession();
+                player.vx = 0.5;
+                for (let i = 0; i < 30; i++) updateRoadAndSteering(1 / 60);
+                return player.vx;
+            };
+            const zones = [41, 50, 51, 60].map((l) => getLevelConfig(l).zone);
+            const vx = [glide(5), glide(45)];
+            const gusts = (level) => {
+                currentLevel = level; beginGameSession();
+                let max = 0;
+                for (let i = 0; i < 900; i++) { updateWind(1 / 60); max = Math.max(max, Math.abs(road.wind)); }
+                return max;
+            };
+            return { zones, vx, wind: [gusts(5), gusts(55)] };
+        });
+        assert.deepEqual(r.zones, ['winter', 'winter', 'dunes', 'dunes']);
+        assert.ok(r.vx[1] > r.vx[0] * 1.3);
+        assert.equal(r.wind[0], 0);
+        assert.ok(r.wind[1] > 0.4);
+    },
+
+    async 'Autos fahren sich unterschiedlich'(page) {
+        const r = await page.evaluate(() => {
+            currentLevel = 5; unlockedLevel = 5;
+            return Object.fromEntries(['rosso', 'rocket', 'monster'].map((id) => {
+                selectedCarId = id; beginGameSession();
+                hitObstacle('cone', 0, 0);
+                return [id, { max: player.maxSpeed, wobble: Math.abs(leonard.balanceVel) }];
+            }));
+        });
+        assert.ok(r.rocket.max > r.rosso.max && r.rosso.max > r.monster.max);
+        assert.ok(r.monster.wobble < r.rosso.wobble && r.rosso.wobble < r.rocket.wobble);
+    },
+
+    async 'Erfolge: einmalige Belohnung, bleiben nach Neustart, Level 60 beendet die Kampagne'(page) {
+        const r = await page.evaluate(() => {
+            unlockedLevel = 60; currentLevel = 60; walletPoints = 0;
+            beginGameSession();
+            completeLevel();
+            const done = [...progress.achievements];
+            const paid = walletPoints;
+            checkAchievements();
+            const again = walletPoints - paid;
+            loadAllLocalData();
+            document.getElementById('openAchBtn').click();
+            return { done, again, kept: progress.achievements, cards: document.getElementById('achList').children.length, unlockedLevel, emoji: document.getElementById('levelCompleteEmoji').textContent };
+        });
+        assert.deepEqual(r.done, ['firstWin', 'clean', 'level20', 'level40', 'level60']);
+        assert.equal(r.again, 0);
+        assert.deepEqual(r.kept, r.done);
+        assert.deepEqual([r.cards, r.unlockedLevel, r.emoji], [18, 60, '👑🏆🏎️']);
+    },
+
+    async 'Einstellungen: Lautstärke, Vibration und Schriftgröße wirken und bleiben gespeichert'(page) {
+        await page.evaluate(() => { window.buzz = 0; navigator.vibrate = () => { window.buzz += 1; return true; }; sfx.init(); });
+        await page.click('#openSettingsBtn');
+        await page.evaluate(() => {
+            for (const [key, value] of [['musicVolume', 0], ['sfxVolume', 0.5]]) {
+                const el = document.querySelector(`[data-setting="${key}"]`);
+                el.value = value;
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+        });
+        await page.click('[data-toggle="vibration"]');
+        await page.click('[data-font="1.3"]');
+        const r = await page.evaluate(() => {
+            const buzz = window.buzz;
+            vibrate(50);
+            closeSettings();
+            const gains = [sfx.musicGain.gain.value, sfx.sfxGain.gain.value];
+            const saved = JSON.parse(localStorage.getItem('autoRiderLocalSaveV1')).settings;
+            loadAllLocalData();
+            return { silent: window.buzz === buzz, gains, saved, now: settings.fontScale, font: getComputedStyle(document.documentElement).fontSize };
+        });
+        assert.ok(r.silent);
+        assert.equal(r.gains[0], 0);
+        assert.ok(r.gains[1] > 0);
+        assert.deepEqual([r.saved.musicVolume, r.saved.sfxVolume, r.saved.vibration, r.now, r.font], [0, 0.5, false, 1.3, '20.8px']);
+    },
+
+    async 'große Schrift: nichts ragt auf einem schmalen Handy aus dem Bild'(page) {
+        await page.setViewportSize({ width: 360, height: 640 });
+        const wide = await page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+            settings.fontScale = 1.3; applySettings();
+            const out = [];
+            const check = (label) => document.querySelectorAll('button, #hud > * > *').forEach((el) => {
+                const r = el.getBoundingClientRect();
+                if (r.width && (r.right > 361 || r.left < -1)) out.push(`${label}: ${el.id || el.textContent.trim().slice(0, 20)} ${Math.round(r.left)}–${Math.round(r.right)}`);
+            });
+            for (const lang of Object.keys(TRANSLATIONS)) {
+                setLanguage(lang);
+                check(`${lang} Menü`);
+                openSettings(); check(`${lang} Einstellungen`); closeSettings();
+                currentLevel = 1; beginGameSession(false, 'survival');
+                check(`${lang} Spiel`);
+                returnToMainMenu();
+            }
+            return out;
+        });
+        assert.deepEqual(wide, []);
+    },
+
+    async 'Tasten lassen sich umbelegen, doppelte tauschen den Platz'(page) {
+        await page.click('#openSettingsBtn');
+        await page.click('[data-key="left"]');
+        await page.keyboard.press('j');
+        await page.click('[data-key="right"]');
+        await page.keyboard.press('q');
+        const r = await page.evaluate(() => {
+            closeSettings();
+            currentLevel = 2; beginGameSession();
+            return Object.fromEntries(Object.entries(settings.keys).map(([a, k]) => [a, k.label]));
+        });
+        assert.deepEqual(r, { left: 'J', right: 'Q', balLeft: 'D', balRight: 'E', pause: 'P' });
+        const pressed = async (key) => {
+            await page.keyboard.down(key);
+            const on = await page.evaluate(() => Object.keys(keys).filter((k) => keys[k]).join());
+            await page.keyboard.up(key);
+            return on;
+        };
+        assert.deepEqual([await pressed('j'), await pressed('a'), await pressed('d'), await pressed('ArrowLeft')], ['left', '', 'balLeft', 'left']);
+        assert.match(await page.textContent('#cardCtrlDesc'), /J\/Q.*D\/E/);
+    },
+
+    async 'Neigungslenkung: Richtung, Totzone, Hoch- und Querformat'(page) {
+        const r = await page.evaluate(() => {
+            settings.tilt = true; applySettings();
+            const tilt = (beta, gamma) => {
+                window.dispatchEvent(new DeviceOrientationEvent('deviceorientation', { beta, gamma, alpha: 0 }));
+                return getSteerInput();
+            };
+            const out = { right: tilt(30, 30), left: tilt(30, -30), dead: tilt(30, 1), land: Math.sign(getSidewaysTilt(20, -40, 90)) };
+            tilt(30, 30);
+            settings.tilt = false; applySettings();
+            out.off = getSteerInput();
+            return out;
+        });
+        assert.ok(r.right > 0.8 && r.left < -0.8);
+        assert.deepEqual([r.dead, r.off], [0, 0]);
+        assert.equal(r.land, 1);
+    },
+
+    async 'Zurück-Taste und Escape schließen zuerst das offene Fenster'(page) {
+        const r = await page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+            const hidden = (id) => document.getElementById(id).classList.contains('hidden');
+            const out = [];
+            openSettings();
+            out.push(handleAndroidBack(), hidden('settingsModal'));
+            document.getElementById('openAchBtn').click();
+            window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }));
+            out.push(hidden('achModal'));
+            currentLevel = 2; beginGameSession(); pauseGame();
+            document.getElementById('pauseSettingsBtn').click();
+            window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }));
+            out.push(hidden('settingsModal'), gameState);
+            return out;
+        });
+        assert.deepEqual(r, [true, true, true, true, 'PAUSED']);
+    },
+
     async 'alle Sprachen, Autos, Skins und Zonen zeichnen ohne Fehler'(page) {
         await page.evaluate(() => {
             window.requestAnimationFrame = () => 0;
@@ -244,9 +544,9 @@ const tests = {
                 if (keysOf(lang) !== keysOf('de')) throw new Error(`Schlüssel fehlen: ${lang}`);
                 setLanguage(lang);
             }
-            unlockedLevel = 40;
-            const types = [...Object.keys(FOOD_STATS), 'coin', 'beans', 'cone', 'oil', 'shield', 'magnet'];
-            for (const level of [5, 15, 25, 35]) for (const car of SHOP_CARS) for (const skin of SHOP_SKINS) {
+            unlockedLevel = 60;
+            const types = [...Object.keys(FOOD_STATS), 'coin', 'beans', 'cone', 'oil', 'shield', 'magnet', 'ramp', 'puddle', 'feather'];
+            for (const level of [5, 15, 25, 35, 45, 55]) for (const car of SHOP_CARS) for (const skin of SHOP_SKINS) {
                 selectedCarId = car.id; selectedSkinId = skin.id; currentLevel = level;
                 beginGameSession();
                 types.forEach((t, i) => addEntity(t, 0, 0.1 + i * 0.05));

@@ -39,11 +39,11 @@
                 <!-- Level & Distanz-Ziel -->
                 <div class="bg-gray-900/85 px-2.5 py-2 rounded-xl border border-white/20 shadow-lg shrink-0 min-w-[125px] sm:min-w-[155px]">
                     <div class="flex items-center justify-between gap-2">
-                        <span id="hudLevelLabel" class="font-arcade text-[10px] sm:text-sm font-black text-amber-400 uppercase sm:tracking-wider whitespace-nowrap">LEVEL 1 / 40</span>
+                        <span id="hudLevelLabel" class="font-arcade text-[0.625rem] sm:text-sm font-black text-amber-400 uppercase sm:tracking-wider whitespace-nowrap">LEVEL 1 / 60</span>
                         <span id="hudZoneIcon" class="text-sm">🌴</span>
                     </div>
                     <div id="scoreDisplay" class="font-arcade text-lg sm:text-xl font-bold text-yellow-400">0</div>
-                    <div class="text-[11px] text-gray-300 font-semibold">
+                    <div class="text-[0.6875rem] text-gray-300 font-semibold">
                         <span id="goalTypeIcon" class="mr-0.5">🏁</span><span id="distDisplay" class="text-white">0</span> / <span id="targetDistDisplay" class="text-emerald-300">600</span> <span id="targetUnitDisplay" class="text-emerald-300">m</span>
                     </div>
                     <!-- Level-Fortschrittsbalken -->
@@ -54,9 +54,9 @@
 
                 <!-- Bobs Gewicht / Umfang -->
                 <div class="bg-gray-900/80 px-2.5 py-2 rounded-xl border border-white/20 shadow-lg text-center">
-                    <div id="hudWeightLabel" class="text-[11px] sm:text-xs text-gray-300 uppercase tracking-wider">Bobs Gewicht</div>
+                    <div id="hudWeightLabel" class="text-[0.6875rem] sm:text-xs text-gray-300 uppercase tracking-wider">Bobs Gewicht</div>
                     <div class="font-arcade text-lg sm:text-xl font-bold text-pink-400"><span id="weightDisplay">185</span> kg</div>
-                    <div id="fatLevelBadge" class="text-[10px] bg-pink-600/80 px-2 py-0.5 rounded-full inline-block mt-0.5">Ultra-Schwergewicht</div>
+                    <div id="fatLevelBadge" class="text-[0.625rem] bg-pink-600/80 px-2 py-0.5 rounded-full inline-block mt-0.5">Ultra-Schwergewicht</div>
                 </div>
 
                 <!-- Highscore & Sound -->
@@ -78,7 +78,7 @@
 
             <!-- Balance-Anzeige (Zentral) -->
             <div class="w-full max-w-md mx-auto mt-1">
-                <div class="hud-outline flex justify-between gap-1 text-[10px] sm:text-xs font-bold px-1 mb-1 whitespace-nowrap">
+                <div class="hud-outline flex justify-between gap-1 text-[0.625rem] sm:text-xs font-bold px-1 mb-1 whitespace-nowrap">
                     <span id="tiltLeftLabel" class="text-red-200 min-w-0 truncate">◀ LINKS KIPPEN</span>
                     <span id="balanceWarning" class="text-yellow-300 uppercase shrink-0">Balance halten!</span>
                     <span id="tiltRightLabel" class="text-red-200 min-w-0 truncate">RECHTS KIPPEN ▶</span>
@@ -93,11 +93,11 @@
                     <div class="absolute top-0 left-1/2 -translate-x-1/2 w-0.5 h-full bg-white/40"></div>
                     <!-- Balance-Zeiger (Bob Icon) -->
                     <div id="balancePointer" class="absolute inset-0" style="transform: translateX(50%);">
-                        <div class="absolute top-1/2 left-0 -translate-y-1/2 -translate-x-1/2 w-6 h-6 bg-yellow-400 border-2 border-gray-900 rounded-full shadow-md flex items-center justify-center text-[11px]">🍔</div>
+                        <div class="absolute top-1/2 left-0 -translate-y-1/2 -translate-x-1/2 w-6 h-6 bg-yellow-400 border-2 border-gray-900 rounded-full shadow-md flex items-center justify-center text-[0.6875rem]">🍔</div>
                         <div class="absolute top-0 left-0 -translate-x-1/2 w-0.5 h-full bg-gray-950"></div>
                     </div>
                 </div>
-                <div id="balanceControlHint" class="hud-outline text-[10px] sm:text-xs text-center text-emerald-100 font-semibold mt-0.5">
+                <div id="balanceControlHint" class="hud-outline text-[0.625rem] sm:text-xs text-center text-emerald-100 font-semibold mt-0.5">
                     Halte 🍔 in der grünen Zone! (Q / E oder ⚖️-Buttons)
                 </div>
             </div>
@@ -107,6 +107,9 @@
                 <span id="comboBadge" class="hidden px-3 py-0.5 rounded-full bg-orange-600 border border-orange-300 text-white shadow">🔥 x2</span>
                 <span id="shieldBadge" class="hidden px-3 py-0.5 rounded-full bg-sky-600 border border-sky-300 text-white shadow">🛡️</span>
                 <span id="magnetBadge" class="hidden px-3 py-0.5 rounded-full bg-red-600 border border-red-300 text-white shadow">🧲 6s</span>
+                <span id="featherBadge" class="hidden px-3 py-0.5 rounded-full bg-purple-700 border border-purple-300 text-white shadow">🪶 7s</span>
+                <span id="flowBadge" class="hidden px-3 py-0.5 rounded-full bg-emerald-700 border border-emerald-300 text-white shadow">⚡ 0%</span>
+                <span id="windBadge" class="hidden px-3 py-0.5 rounded-full bg-amber-800 border border-amber-300 text-white shadow">💨</span>
             </div>
 
             <!-- Furz-Boost Countdown Banner im HUD -->
@@ -123,10 +126,10 @@
             <!-- Live Spielbares Tutorial-Banner (nur in Level 1 aktiv) -->
             <div id="liveTutorialBanner" class="hidden w-full max-w-lg mx-auto mt-1 bg-gray-950/95 border-2 border-yellow-400 rounded-2xl px-3.5 py-2 shadow-2xl pointer-events-auto">
                 <div class="flex items-center justify-between gap-2 mb-0.5">
-                    <span id="liveTutStepBadge" class="font-arcade text-[10px] sm:text-xs font-black text-yellow-400 uppercase tracking-wider">
+                    <span id="liveTutStepBadge" class="font-arcade text-[0.625rem] sm:text-xs font-black text-yellow-400 uppercase tracking-wider">
                         📖 TUTORIAL • AUFGABE 1 / 6
                     </span>
-                    <button id="skipLiveTutBtn" type="button" class="px-2 py-0.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-white/20 text-[10px] sm:text-xs text-yellow-200 hover:text-white font-bold cursor-pointer">
+                    <button id="skipLiveTutBtn" type="button" class="px-2 py-0.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-white/20 text-[0.625rem] sm:text-xs text-yellow-200 hover:text-white font-bold cursor-pointer">
                         Überspringen ⏭
                     </button>
                 </div>
@@ -134,7 +137,7 @@
                     <span id="liveTutIcon" class="text-2xl sm:text-3xl shrink-0">◀▶</span>
                     <div class="flex-1 min-w-0">
                         <div id="liveTutTitle" class="font-bold text-xs sm:text-sm text-white leading-tight">Schritt 1: Ganz ruhig links & rechts lenken!</div>
-                        <div id="liveTutDesc" class="text-[11px] sm:text-xs text-gray-200 leading-snug">Drücke ◀ und ▶ (oder A / D) und halte Bob sicher auf dem Dach.</div>
+                        <div id="liveTutDesc" class="text-[0.6875rem] sm:text-xs text-gray-200 leading-snug">Drücke ◀ und ▶ (oder A / D) und halte Bob sicher auf dem Dach.</div>
                     </div>
                 </div>
                 <!-- Interaktiver Gegenlenk-Hinweis für das Balance-Training -->
@@ -150,7 +153,7 @@
         <!-- Startbildschirm Overlay -->
         <div id="startScreen" class="absolute inset-0 bg-gradient-to-b from-sky-900/80 via-gray-900/85 to-gray-950/95 z-20 overflow-y-auto">
         <div class="min-h-full flex flex-col items-center p-3 sm:p-5 text-center">
-            <div class="w-full flex items-start justify-between gap-2 mb-2">
+            <div class="w-full flex flex-wrap items-start justify-between gap-2 mb-2">
             <!-- Tutorial-Button oben links im Startmenü (startet direkt das spielbare Tutorial-Level 1) -->
             <div class="flex flex-col items-start gap-1.5">
                 <button
@@ -179,12 +182,12 @@
                     <button
                         id="applyDevCodeBtn"
                         type="button"
-                        class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer transition"
+                        class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[0.6875rem] font-bold cursor-pointer transition"
                     >
                         OK
                     </button>
                 </div>
-                <div id="devCodeStatus" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-lg bg-gray-950/90 border border-white/15"></div>
+                <div id="devCodeStatus" class="hidden text-[0.625rem] font-bold px-2 py-0.5 rounded-lg bg-gray-950/90 border border-white/15"></div>
             </div>
 
             <!-- Eigenes aufklappbares Sprachmenü oben rechts -->
@@ -198,7 +201,7 @@
                 >
                     <span id="currentLangFlag" class="text-base sm:text-lg leading-none">🇩🇪</span>
                     <span id="currentLangName">Deutsch</span>
-                    <span id="langMenuArrow" class="text-[10px] text-gray-300 transition-transform duration-150">▼</span>
+                    <span id="langMenuArrow" class="text-[0.625rem] text-gray-300 transition-transform duration-150">▼</span>
                 </button>
 
                 <div
@@ -243,13 +246,13 @@
 
             <div class="flex-1"></div>
             <div id="startBadge" class="mb-2 inline-block bg-red-600 text-white text-xs sm:text-sm font-bold px-3 py-1 rounded-full uppercase tracking-widest shadow-md border border-red-400">
-                40-Level Physik-Racer
+                60-Level Physik-Racer
             </div>
             <h1 id="startTitle" class="font-arcade text-2xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-yellow-400 to-red-500 drop-shadow-lg mb-2">
                 BOBS<br>AUTO-FAHRT
             </h1>
             <p id="startDesc" class="text-gray-200 text-xs sm:text-base max-w-md mb-3 leading-relaxed">
-                Rase mit dem roten Auto durch 40 Levels! Der extrem dicke <strong class="text-yellow-300">Bob</strong> sitzt auf dem Dach. Erreiche die Ziel-Distanz jedes Levels, ohne dass <span class="text-yellow-300 font-semibold">Bob</span> vom Dach rutscht!
+                Rase mit dem roten Auto durch 60 Levels! Der extrem dicke <strong class="text-yellow-300">Bob</strong> sitzt auf dem Dach. Erreiche die Ziel-Distanz jedes Levels, ohne dass <span class="text-yellow-300 font-semibold">Bob</span> vom Dach rutscht!
             </p>
 
             <!-- Namens-Eingabe & Level-Auswahl -->
@@ -269,23 +272,23 @@
                 </div>
                 <div>
                     <div id="levelSelectHeader" class="block text-xs uppercase tracking-wider text-emerald-300 font-bold mb-1">
-                        🏁 Level wählen (1–40):
+                        🏁 Level wählen (1–60):
                     </div>
                     <div class="flex items-center justify-between bg-gray-900/90 border-2 border-emerald-400/70 rounded-xl px-2 py-1 shadow-lg">
                         <button id="prevLevelBtn" type="button" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-white font-bold text-sm cursor-pointer">◀</button>
                         <div class="text-center leading-tight">
                             <div id="selectedLevelText" class="font-arcade text-sm sm:text-base font-black text-emerald-300">LEVEL 1</div>
-                            <div id="selectedLevelInfo" class="text-[10px] text-gray-300">🌴 600m • 185kg</div>
+                            <div id="selectedLevelInfo" class="text-[0.625rem] text-gray-300">🌴 600m • 185kg</div>
                         </div>
                         <button id="nextLevelBtn" type="button" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 text-white font-bold text-sm cursor-pointer">▶</button>
                     </div>
                 </div>
             </div>
 
-            <!-- Aufklappbares 40-Level Raster -->
+            <!-- Aufklappbares 60-Level Raster -->
             <div class="w-full max-w-xl mb-3">
                 <button id="toggleLevelGridBtn" type="button" class="text-xs font-bold text-amber-300 hover:text-amber-200 underline cursor-pointer mb-1.5">
-                    🗺️ Alle 40 Levels anzeigen / auswählen
+                    🗺️ Alle 60 Levels anzeigen / auswählen
                 </button>
                 <div id="levelGrid" class="hidden grid grid-cols-8 sm:grid-cols-10 gap-1.5 bg-gray-950/90 p-2.5 rounded-2xl border border-white/15 max-h-36 overflow-y-auto shadow-inner"></div>
             </div>
@@ -311,16 +314,36 @@
             <button id="startBtn" class="arcade-btn px-8 py-3.5 rounded-2xl font-arcade text-lg sm:text-2xl font-bold text-white tracking-wider cursor-pointer">
                 LEVEL 1 STARTEN! 🏎️
             </button>
-            <button id="freeModeBtn" type="button" class="mt-2.5 mb-4 px-6 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 border-2 border-cyan-200 font-arcade text-sm sm:text-base font-black text-white tracking-wider shadow-lg cursor-pointer transition">
-                ♾️ FREE MODE (ENDLOS)
-            </button>
+            <!-- Weitere Spielmodi: Titel und Bestwert setzt updateModeButtons() -->
+            <div class="w-full max-w-md grid grid-cols-2 gap-2 mt-4 mb-3">
+                <button id="dailyModeBtn" type="button" class="min-w-0 px-2 py-2.5 rounded-2xl bg-gradient-to-br from-amber-600 to-rose-700 border-amber-200 border-2 text-white shadow-lg cursor-pointer">
+                    <span id="dailyModeTitle" class="block font-arcade text-xs sm:text-sm font-black leading-tight"></span>
+                    <span id="dailyModeSub" class="block text-[0.6875rem] sm:text-xs font-semibold text-white/90 mt-1 leading-tight"></span>
+                </button>
+                <button id="trialModeBtn" type="button" class="min-w-0 px-2 py-2.5 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-800 border-emerald-200 border-2 text-white shadow-lg cursor-pointer">
+                    <span id="trialModeTitle" class="block font-arcade text-xs sm:text-sm font-black leading-tight"></span>
+                    <span id="trialModeSub" class="block text-[0.6875rem] sm:text-xs font-semibold text-white/90 mt-1 leading-tight"></span>
+                </button>
+                <button id="survivalModeBtn" type="button" class="min-w-0 px-2 py-2.5 rounded-2xl bg-gradient-to-br from-rose-600 to-purple-800 border-rose-200 border-2 text-white shadow-lg cursor-pointer">
+                    <span id="survivalModeTitle" class="block font-arcade text-xs sm:text-sm font-black leading-tight"></span>
+                    <span id="survivalModeSub" class="block text-[0.6875rem] sm:text-xs font-semibold text-white/90 mt-1 leading-tight"></span>
+                </button>
+                <button id="freeModeBtn" type="button" class="min-w-0 px-2 py-2.5 rounded-2xl bg-gradient-to-br from-cyan-600 to-indigo-700 border-cyan-200 border-2 text-white shadow-lg cursor-pointer">
+                    <span id="freeModeTitle" class="block font-arcade text-xs sm:text-sm font-black leading-tight"></span>
+                    <span id="freeModeSub" class="block text-[0.6875rem] sm:text-xs font-semibold text-white/90 mt-1 leading-tight"></span>
+                </button>
+            </div>
+            <div class="w-full max-w-md grid grid-cols-2 gap-2 mb-4">
+                <button id="openAchBtn" type="button" class="min-w-0 px-2 py-2.5 rounded-xl bg-gray-900/90 border-2 border-white/25 text-xs sm:text-sm font-bold text-white cursor-pointer"></button>
+                <button id="openSettingsBtn" type="button" class="min-w-0 px-2 py-2.5 rounded-xl bg-gray-900/90 border-2 border-white/25 text-xs sm:text-sm font-bold text-white cursor-pointer"></button>
+            </div>
 
             <!-- Guthaben-Anzeige & Shop-Button im Menü -->
             <div class="w-full max-w-md flex items-center justify-between gap-2 bg-gray-900/90 border-2 border-yellow-400/50 rounded-xl px-3 py-2 mb-4 shadow-lg">
                 <div class="text-left">
-                    <div id="walletLabel" class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">💰 Shop-Guthaben</div>
+                    <div id="walletLabel" class="text-[0.625rem] uppercase tracking-wider text-gray-400 font-bold">💰 Shop-Guthaben</div>
                     <div class="font-arcade text-base sm:text-lg font-black text-yellow-400"><span id="walletDisplay">0</span> <span class="ptsUnit">Pkt</span></div>
-                    <div id="localSaveStatus" class="text-[10px] text-emerald-300/90 font-semibold mt-0.5">💾 Local Save aktiv</div>
+                    <div id="localSaveStatus" class="text-[0.625rem] text-emerald-300/90 font-semibold mt-0.5">💾 Local Save aktiv</div>
                 </div>
                 <button id="openShopBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-gray-950 font-arcade text-xs sm:text-sm font-black border border-yellow-200 shadow cursor-pointer transition">
                     🛒 SHOP
@@ -345,6 +368,10 @@
                     <div id="cardPowerTitle" class="font-bold text-sky-300 mb-0.5"></div>
                     <div id="cardPowerDesc" class="text-gray-300"></div>
                 </div>
+                <div class="bg-white/10 p-2.5 rounded-xl border border-orange-400/30 sm:col-span-2">
+                    <div id="cardRoadTitle" class="font-bold text-orange-300 mb-0.5"></div>
+                    <div id="cardRoadDesc" class="text-gray-300"></div>
+                </div>
             </div>
 
             <div class="flex-1"></div>
@@ -360,7 +387,7 @@
                         <p id="shopSubtitle" class="text-xs text-gray-300">Schalte neue Sportwagen und Outfits für deinen Fahrer frei!</p>
                     </div>
                     <div class="bg-gray-950 px-3 py-1.5 rounded-xl border border-yellow-400/40 text-right">
-                        <div id="shopWalletLabel" class="text-[10px] text-gray-400 uppercase font-bold">Guthaben</div>
+                        <div id="shopWalletLabel" class="text-[0.625rem] text-gray-400 uppercase font-bold">Guthaben</div>
                         <div class="font-arcade text-sm sm:text-base font-black text-yellow-400"><span id="shopWalletDisplay">0</span> <span class="ptsUnit">Pkt</span></div>
                     </div>
                 </div>
@@ -384,6 +411,30 @@
                     SCHLIESSEN ✖
                 </button>
             </div>
+        </div>
+
+        <!-- Erfolge -->
+        <div id="achModal" class="hidden absolute inset-0 bg-gray-950/95 flex flex-col items-center justify-center p-4 sm:p-6 z-30">
+            <div class="w-full max-w-2xl bg-gray-900 border-2 border-emerald-400/50 rounded-2xl p-4 sm:p-5 shadow-2xl max-h-[88vh] flex flex-col">
+                <h2 id="achTitle" class="font-arcade text-lg sm:text-2xl font-black text-emerald-300 mb-3 text-center"></h2>
+                <div id="achList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 overflow-y-auto pr-1 flex-1"></div>
+                <button id="closeAchBtn" type="button" class="mt-4 w-full py-2.5 rounded-xl bg-gray-800 border border-white/20 font-arcade text-xs sm:text-sm font-bold text-white cursor-pointer"></button>
+            </div>
+        </div>
+
+        <!-- Einstellungen (Inhalt: js/settings.js), auch aus der Pause erreichbar -->
+        <div id="settingsModal" class="hidden absolute inset-0 bg-gray-950/95 flex flex-col items-center justify-center p-4 sm:p-6 z-40">
+            <div class="w-full max-w-md bg-gray-900 border-2 border-sky-400/50 rounded-2xl p-4 sm:p-5 shadow-2xl max-h-[88vh] flex flex-col">
+                <h2 id="settingsTitle" class="font-arcade text-lg sm:text-2xl font-black text-sky-300 mb-2 text-center"></h2>
+                <div id="settingsBody" class="overflow-y-auto pr-1 flex-1 text-left"></div>
+                <button id="closeSettingsBtn" type="button" class="mt-4 w-full py-2.5 rounded-xl bg-gray-800 border border-white/20 font-arcade text-xs sm:text-sm font-bold text-white cursor-pointer"></button>
+            </div>
+        </div>
+
+        <!-- Kurzmeldung, z. B. für Erfolge -->
+        <div id="toast" role="status" class="hidden absolute left-0 right-0 mx-auto w-11/12 max-w-sm bg-gray-950/95 border-2 border-emerald-400 rounded-2xl px-4 py-2 text-center shadow-2xl z-40 pointer-events-none">
+            <div id="toastTitle" class="font-bold text-sm text-emerald-300"></div>
+            <div id="toastText" class="text-xs text-white mt-0.5"></div>
         </div>
 
         <!-- Level Geschafft Overlay -->
@@ -460,6 +511,7 @@
             <h2 id="pauseTitle" class="font-arcade text-3xl sm:text-4xl font-black text-yellow-400 mb-3">⏸ PAUSE</h2>
             <button id="resumeBtn" type="button" class="arcade-btn w-full max-w-xs px-7 py-3.5 rounded-2xl font-arcade text-lg font-bold text-white tracking-wider cursor-pointer"></button>
             <button id="pauseRestartBtn" type="button" class="w-full max-w-xs px-5 py-3 rounded-2xl bg-gray-800 hover:bg-gray-700 border-2 border-white/20 font-arcade text-sm font-bold text-white cursor-pointer"></button>
+            <button id="pauseSettingsBtn" type="button" class="w-full max-w-xs px-5 py-3 rounded-2xl bg-gray-800 hover:bg-gray-700 border-2 border-white/20 font-arcade text-sm font-bold text-white cursor-pointer"></button>
             <button id="pauseMenuBtn" type="button" class="w-full max-w-xs px-5 py-3 rounded-2xl bg-gray-800 hover:bg-gray-700 border-2 border-white/20 font-arcade text-sm font-bold text-white cursor-pointer"></button>
         </div>
         <div id="resumeCountdown" class="hidden absolute inset-0 flex items-center justify-center font-arcade text-8xl font-black text-yellow-300 drop-shadow-lg pointer-events-none z-20"></div>
@@ -470,11 +522,11 @@
             <div class="flex gap-2 sm:gap-3 pointer-events-auto">
                 <button id="btnLeft" class="control-btn w-14 h-14 min-[380px]:w-16 min-[380px]:h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center text-white">
                     <span class="text-2xl leading-none">◀</span>
-                    <span class="kbd-hint text-[9px] font-bold uppercase text-gray-300 mt-0.5">A / ◀</span>
+                    <span id="btnLeftKey" class="kbd-hint text-[0.5625rem] font-bold uppercase text-gray-300 mt-0.5">A / ◀</span>
                 </button>
                 <button id="btnRight" class="control-btn w-14 h-14 min-[380px]:w-16 min-[380px]:h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center text-white">
                     <span class="text-2xl leading-none">▶</span>
-                    <span class="kbd-hint text-[9px] font-bold uppercase text-gray-300 mt-0.5">D / ▶</span>
+                    <span id="btnRightKey" class="kbd-hint text-[0.5625rem] font-bold uppercase text-gray-300 mt-0.5">D / ▶</span>
                 </button>
             </div>
 
@@ -482,11 +534,11 @@
             <div class="flex gap-2 sm:gap-3 pointer-events-auto">
                 <button id="btnBalLeft" type="button" class="control-btn w-14 h-14 min-[380px]:w-16 min-[380px]:h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center text-white">
                     <span class="text-lg leading-none">◀⚖️</span>
-                    <span class="kbd-hint text-[9px] font-bold uppercase text-emerald-300 mt-0.5">Q</span>
+                    <span id="btnBalLeftKey" class="kbd-hint text-[0.5625rem] font-bold uppercase text-emerald-300 mt-0.5">Q</span>
                 </button>
                 <button id="btnBalRight" type="button" class="control-btn w-14 h-14 min-[380px]:w-16 min-[380px]:h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center text-white">
                     <span class="text-lg leading-none">⚖️▶</span>
-                    <span class="kbd-hint text-[9px] font-bold uppercase text-emerald-300 mt-0.5">E</span>
+                    <span id="btnBalRightKey" class="kbd-hint text-[0.5625rem] font-bold uppercase text-emerald-300 mt-0.5">E</span>
                 </button>
             </div>
         </div>
@@ -494,9 +546,12 @@
 
     <script src="js/config.js"></script>
     <script src="js/i18n.js"></script>
+    <script src="js/i18n-extra.js"></script>
     <script src="js/state.js"></script>
     <script src="js/audio.js"></script>
     <script src="js/storage.js"></script>
+    <script src="js/modes.js"></script>
+    <script src="js/settings.js"></script>
     <script src="js/render.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/game.js"></script>

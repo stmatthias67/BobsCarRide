@@ -40,6 +40,7 @@ const SHOP_CARS = [
         id: 'rosso',
         name: 'Rosso Corsa GT',
         price: 0,
+        stats: { speed: 1, grip: 1, stability: 1, boost: 1 },
         bodyTop: '#ff1e1e',
         bodyMid: '#dc2626',
         bodyBot: '#991b1b',
@@ -51,6 +52,7 @@ const SHOP_CARS = [
         id: 'cyber',
         name: 'Midnight Cyber V12',
         price: 4500,
+        stats: { speed: 1.05, grip: 1, stability: 0.97, boost: 1 },
         bodyTop: '#38bdf8',
         bodyMid: '#2563eb',
         bodyBot: '#1e1b4b',
@@ -62,6 +64,7 @@ const SHOP_CARS = [
         id: 'gold',
         name: 'Golden Emperor',
         price: 11000,
+        stats: { speed: 1, grip: 0.95, stability: 1.1, boost: 1 },
         bodyTop: '#fef08a',
         bodyMid: '#eab308',
         bodyBot: '#a16207',
@@ -73,6 +76,7 @@ const SHOP_CARS = [
         id: 'toxic',
         name: 'Toxic Neon Racer',
         price: 19500,
+        stats: { speed: 1.02, grip: 1, stability: 0.98, boost: 1.3 },
         bodyTop: '#a3e635',
         bodyMid: '#16a34a',
         bodyBot: '#14532d',
@@ -84,6 +88,7 @@ const SHOP_CARS = [
         id: 'lava',
         name: 'Lava-Inferno GT',
         price: 29000,
+        stats: { speed: 1.08, grip: 1.02, stability: 0.94, boost: 1.1 },
         bodyTop: '#fde047',
         bodyMid: '#ea580c',
         bodyBot: '#7c2d12',
@@ -95,6 +100,7 @@ const SHOP_CARS = [
         id: 'frost',
         name: 'Arctic Frost Spyder',
         price: 42000,
+        stats: { speed: 1, grip: 1.25, stability: 1.02, boost: 1 },
         bodyTop: '#e0f2fe',
         bodyMid: '#0284c7',
         bodyBot: '#0c4a6e',
@@ -106,6 +112,7 @@ const SHOP_CARS = [
         id: 'royal',
         name: 'Royal Violet V12',
         price: 58000,
+        stats: { speed: 0.98, grip: 1, stability: 1.16, boost: 1.1 },
         bodyTop: '#e879f9',
         bodyMid: '#9333ea',
         bodyBot: '#3b0764',
@@ -117,6 +124,7 @@ const SHOP_CARS = [
         id: 'sunset',
         name: 'Sunset Flamingo',
         price: 78000,
+        stats: { speed: 1.05, grip: 1.1, stability: 1.05, boost: 1.1 },
         bodyTop: '#fda4af',
         bodyMid: '#e11d48',
         bodyBot: '#881337',
@@ -125,9 +133,46 @@ const SHOP_CARS = [
         style: 'sunset_flamingo'
     },
     {
+        id: 'icecream',
+        name: 'Gelato Express',
+        price: 24000,
+        stats: { speed: 0.97, grip: 1, stability: 1.08, boost: 1, coins: 1.5 },
+        bodyTop: '#fdf2f8',
+        bodyMid: '#f9a8d4',
+        bodyBot: '#be185d',
+        accent: '#a7f3d0',
+        badge: 'Eiswagen',
+        style: 'icecream'
+    },
+    {
+        id: 'monster',
+        name: 'Monster Crusher',
+        price: 65000,
+        stats: { speed: 0.92, grip: 0.95, stability: 1.3, boost: 1 },
+        bodyTop: '#86efac',
+        bodyMid: '#15803d',
+        bodyBot: '#052e16',
+        accent: '#facc15',
+        badge: 'Monster',
+        style: 'monster'
+    },
+    {
+        id: 'rocket',
+        name: 'Rocket Bullet X',
+        price: 95000,
+        stats: { speed: 1.14, grip: 1.05, stability: 0.92, boost: 1.5 },
+        bodyTop: '#f8fafc',
+        bodyMid: '#94a3b8',
+        bodyBot: '#334155',
+        accent: '#f97316',
+        badge: 'Rakete',
+        style: 'rocket'
+    },
+    {
         id: 'ami2024',
         name: 'Citroën Ami (2024)',
         price: 0,
+        stats: { speed: 0.9, grip: 1.2, stability: 1.1, boost: 1 },
         bodyTop: '#9ca3af',
         bodyMid: '#6b7280',
         bodyBot: '#374151',
@@ -234,6 +279,42 @@ const SHOP_SKINS = [
         hair: '#facc15',
         pants: '#dc2626',
         accessory: 'cape'
+    },
+    {
+        id: 'chef',
+        name: 'Chefkoch Koloss',
+        price: 15000,
+        shirtTop: '#ffffff',
+        shirtMid: '#f1f5f9',
+        shirtBot: '#94a3b8',
+        skin: '#fed7aa',
+        hair: '#78350f',
+        pants: '#334155',
+        accessory: 'chefHat'
+    },
+    {
+        id: 'wizard',
+        name: 'Zauber-Koloss',
+        price: 60000,
+        shirtTop: '#a78bfa',
+        shirtMid: '#6d28d9',
+        shirtBot: '#2e1065',
+        skin: '#fed7aa',
+        hair: '#e2e8f0',
+        pants: '#312e81',
+        accessory: 'wizardHat'
+    },
+    {
+        id: 'santa',
+        name: 'Winter-Koloss',
+        price: 33000,
+        shirtTop: '#f87171',
+        shirtMid: '#dc2626',
+        shirtBot: '#7f1d1d',
+        skin: '#fed7aa',
+        hair: '#f8fafc',
+        pants: '#991b1b',
+        accessory: 'santaHat'
     }
 ];
 
@@ -260,7 +341,9 @@ const MIN_SWEET_WIDTH = 0.28;
 const MAX_MASS_FACTOR = 1.9;
 
 function getMassFactor(weight) {
-    return Math.min(MAX_MASS_FACTOR, 1.0 + ((weight - 185) / 180) * 0.4);
+    const factor = Math.min(MAX_MASS_FACTOR, 1.0 + ((weight - 185) / 180) * 0.4);
+    // Feder: Bob reagiert vorübergehend wie ein Leichtgewicht
+    return player.featherTimer > 0 ? factor * 0.65 : factor;
 }
 
 function getFatScale(weight) {
@@ -270,54 +353,58 @@ function getFatScale(weight) {
 // Breite der grünen Zone für die aktuelle Situation
 function getSweetWidth(weight) {
     const shrink = isFreeMode
-        ? Math.min(0.26, (freeModeElapsed / 20) * 0.025)
-        : (currentLevel - 1) * 0.0032;
-    const width = ((0.54 - shrink) * getDiffSettings().sweetWidthMult) / Math.sqrt(getMassFactor(weight));
+        ? Math.min(0.26, (getEndlessTime() / 20) * 0.025)
+        : (activeLevelCfg.difficultyLevel - 1) * 0.0032;
+    const width = ((0.54 - shrink) * getDiffSettings().sweetWidthMult * (activeLevelCfg.sweetMult || 1)) / Math.sqrt(getMassFactor(weight));
     return Math.max(MIN_SWEET_WIDTH, width);
 }
 
 // Wie weit die grüne Zone pro Sprung wandern darf: begrenzt, damit Bob ihr folgen kann.
 function getMaxSweetHop() {
     return isFreeMode
-        ? Math.min(0.62, 0.40 + freeModeElapsed * 0.0015)
-        : 0.38 + currentLevel * 0.002;
+        ? Math.min(0.62, 0.40 + getEndlessTime() * 0.0015)
+        : 0.38 + activeLevelCfg.difficultyLevel * 0.002;
 }
 
+// Die Tages-Challenge ist für alle gleich schwer
 function getDiffSettings() {
+    if (gameMode === 'daily') return DIFFICULTY_CONFIGS.normal;
     return DIFFICULTY_CONFIGS[currentDifficulty] || DIFFICULTY_CONFIGS.normal;
 }
 
-function getLevelConfig(lvl) {
-    const diff = getDiffSettings();
+// --- ZONEN ---
+// Je zehn Level. In Winter und Nachtwüste ändert sich zusätzlich das Fahrverhalten.
+const ZONE_ORDER = ['coast', 'desert', 'volcano', 'night', 'winter', 'dunes'];
+const ZONE_ICONS = { coast: '🌴', desert: '🏜️', volcano: '🌋', night: '🌃', winter: '❄️', dunes: '🌙' };
+const ZONE_PHYSICS = {
+    winter: { steer: 0.72, drag: 0.14 },
+    dunes: { wind: 1 }
+};
 
+// Ab Level 41 kommen Glatteis und Sandsturm dazu. Dafür startet der Rest wieder etwas leichter.
+function getDifficultyLevel(lvl) {
+    return lvl <= 40 ? lvl : 26 + (lvl - 40) * 0.6;
+}
+
+function getLevelConfig(lvl, diff = getDiffSettings()) {
     if (isFreeMode) {
-        const intensity = freeModeElapsed / 18;
-        let zone = 'coast';
-        let zoneIcon = '🌴';
-        const zoneCycle = Math.floor(freeModeElapsed / 35) % 4;
-        if (zoneCycle === 3) {
-            zone = 'night';
-            zoneIcon = '🌃';
-        } else if (zoneCycle === 2) {
-            zone = 'volcano';
-            zoneIcon = '🌋';
-        } else if (zoneCycle === 1) {
-            zone = 'desert';
-            zoneIcon = '🏜️';
-        }
-
-        const startWeight = 185;
+        const endless = getEndlessTime();
+        const intensity = endless / 18;
+        const zone = gameMode === 'survival'
+            ? ZONE_ORDER[(survival.stage - 1) % ZONE_ORDER.length]
+            : ZONE_ORDER[Math.floor(freeModeElapsed / 35) % ZONE_ORDER.length];
         return {
             level: 0,
+            difficultyLevel: 1,
             zone,
-            zoneIcon,
+            zoneIcon: ZONE_ICONS[zone],
             isTutorial: false,
             goalType: 'free',
             targetDist: Infinity,
             targetWeight: Infinity,
             baseSpeed: Math.min(820, (370 + intensity * 24) * diff.speedMult),
             maxSpeed: Math.min(1150, (640 + intensity * 30) * diff.speedMult),
-            startWeight,
+            startWeight: 185,
             maxCurve: Math.min(1.45, (0.30 + intensity * 0.065) * diff.curveMult),
             spawnInterval: Math.max(0.18, (1.05 - intensity * 0.045) * diff.spawnIntervalMult),
             freeIntensity: intensity
@@ -325,41 +412,30 @@ function getLevelConfig(lvl) {
     }
 
     const clamped = Math.max(1, Math.min(TOTAL_LEVELS, lvl));
-    let zone = 'coast';
-    let zoneIcon = '🌴';
-    if (clamped > 30) {
-        zone = 'night';
-        zoneIcon = '🌃';
-    } else if (clamped > 20) {
-        zone = 'volcano';
-        zoneIcon = '🌋';
-    } else if (clamped > 10) {
-        zone = 'desert';
-        zoneIcon = '🏜️';
-    }
-
-    const startWeight = 185 + Math.floor((clamped - 1) * 2.2);
+    const hard = getDifficultyLevel(clamped);
+    const zone = ZONE_ORDER[Math.floor((clamped - 1) / 10)];
+    const startWeight = 185 + Math.floor((hard - 1) * 2.2);
     const isWeightGoal = clamped % 3 === 0;
     const weightGainNeeded = clamped === 1
         ? 45
-        : Math.max(85, Math.round((130 + Math.floor(clamped / 3) * 38) * diff.goalMult));
-    const targetWeight = startWeight + weightGainNeeded;
+        : Math.max(85, Math.round((130 + Math.floor(hard / 3) * 38) * diff.goalMult));
     const targetDist = clamped === 1
         ? 600
-        : Math.max(1400, Math.round((1650 + (clamped - 2) * 200) * diff.goalMult / 10) * 10);
+        : Math.max(1400, Math.round((1650 + (hard - 2) * 200) * diff.goalMult / 10) * 10);
 
     return {
         level: clamped,
+        difficultyLevel: hard,
         zone,
-        zoneIcon,
+        zoneIcon: ZONE_ICONS[zone],
         isTutorial: clamped === 1,
         goalType: isWeightGoal ? 'weight' : 'distance',
         targetDist,
-        targetWeight,
-        baseSpeed: clamped === 1 ? 225 : (360 + (clamped - 1) * 7.5) * diff.speedMult,
-        maxSpeed: clamped === 1 ? 340 : (620 + (clamped - 1) * 8.5) * diff.speedMult,
+        targetWeight: startWeight + weightGainNeeded,
+        baseSpeed: clamped === 1 ? 225 : (360 + (hard - 1) * 7.5) * diff.speedMult,
+        maxSpeed: clamped === 1 ? 340 : (620 + (hard - 1) * 8.5) * diff.speedMult,
         startWeight,
-        maxCurve: clamped === 1 ? 0.0 : Math.min(1.15, (0.28 + (clamped - 1) * 0.011) * diff.curveMult),
-        spawnInterval: clamped === 1 ? 1.15 : Math.max(0.28, (1.15 - (clamped - 1) * 0.019) * diff.spawnIntervalMult)
+        maxCurve: clamped === 1 ? 0.0 : Math.min(1.15, (0.28 + (hard - 1) * 0.011) * diff.curveMult),
+        spawnInterval: clamped === 1 ? 1.15 : Math.max(0.28, (1.15 - (hard - 1) * 0.019) * diff.spawnIntervalMult)
     };
 }

@@ -1,5 +1,33 @@
 # Änderungen
 
+## 1.2.0
+
+### Neue Inhalte
+
+- **Level 41–60** in zwei neuen Zonen: Winterstraße (Auto rutscht länger, Schneefall) und Nachtwüste (Windböen drücken Auto und Bob zur Seite, der Sand zeigt die Richtung)
+- **Rampen** (ab Level 3) tragen über Hindernisse, **Pfützen** und Glatteis (ab Level 5) nehmen Lenkung, die **Feder** macht Bob 7 Sekunden lang leichter
+- **Drei neue Autos** (Eiswagen, Monstertruck, Rakete) und **drei Skins** (Koch, Zauberer, Weihnachten)
+- Alle Autos unterscheiden sich jetzt in Tempo, Lenkung, Stabilität und Boost-Dauer. Der Shop zeigt die Werte als Balken
+
+### Neue Spielmodi
+
+- **Tages-Challenge:** jeden Tag eine andere Strecke mit Besonderheit, für alle Autos gleiche Werte. Belohnung einmal am Tag, steigend mit der Serie
+- **Zeitfahren:** feste Strecke, Bestzeit je Level und Schwierigkeit, drei Medaillen
+- **Überleben:** drei Leben, alle 30 Sekunden eine härtere Etappe mit Bonus
+
+### Erfolge und Einstellungen
+
+- **18 Erfolge** mit Belohnung für den Shop
+- Lautstärke für Musik und Effekte getrennt, Vibration an/aus, drei Schriftgrößen
+- Lenken durch Neigen, Empfindlichkeit für Lenkung und Balance, freie Tastenbelegung
+- Einstellungen sind auch in der Pause erreichbar
+
+### Hinweise
+
+- Spielstände aus 1.1.0 werden übernommen. Wer Level 40 schon geschafft hatte, muss es einmal erneut schaffen, um Level 41 freizuschalten
+- Rampen, Schild, Magnet und Feder machen die alten Level im Schnitt etwas leichter
+- Auf schmalen Handys wächst die Anzeige während der Fahrt nicht mit der Schriftgröße mit, sonst würde sie aus dem Bild ragen
+
 ## 1.1.0
 
 Ausgangspunkt war eine einzelne `index.html` mit 5303 Zeilen.

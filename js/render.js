@@ -82,6 +82,16 @@ const ZONE_THEMES = {
         sky: ['#020617', '#1e1b4b', '#4c1d95'],
         sun: ['#f8fafc', 'rgba(226, 232, 240, 0.45)', 'rgba(226, 232, 240, 0)'],
         hills: '#0f172a', ground: ['#064e3b', '#022c22'], side: '#1d4ed8'
+    },
+    winter: {
+        sky: ['#64748b', '#94a3b8', '#e2e8f0'],
+        sun: ['#ffffff', 'rgba(255, 255, 255, 0.5)', 'rgba(255, 255, 255, 0)'],
+        hills: '#cbd5e1', ground: ['#e2e8f0', '#f8fafc'], side: '#7dd3fc'
+    },
+    dunes: {
+        sky: ['#0b1026', '#312e81', '#9d4e6c'],
+        sun: ['#fff7ed', 'rgba(254, 215, 170, 0.4)', 'rgba(254, 215, 170, 0)'],
+        hills: '#4c3a5e', ground: ['#7c5a5a', '#59405a'], side: '#6b4a5f'
     }
 };
 
@@ -119,7 +129,7 @@ function drawBackground() {
         [[0, theme.sky[0]], [0.6, theme.sky[1]], [1, theme.sky[2]]]));
     ctx.fillRect(0, 0, w, horizonY + 1);
 
-    if (zone === 'night') {
+    if (zone === 'night' || zone === 'dunes') {
         ctx.fillStyle = 'rgba(248, 250, 252, 0.8)';
         ctx.beginPath();
         for (const star of STARS) {
@@ -367,12 +377,88 @@ function drawStreetLamp(x, y, scale) {
     ctx.fill();
 }
 
-const TALL_SCENERY = { coast: drawPalmTree, desert: drawCactus, volcano: drawVolcanoCone, night: drawStreetLamp };
+function drawSnowyFir(x, y, scale) {
+    const h = 112 * scale;
+    if (h < 3) return;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, 26 * scale, 6 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#5b3a1e';
+    ctx.fillRect(x - 5 * scale, y - 16 * scale, 10 * scale, 16 * scale);
+    for (let i = 0; i < 3; i++) {
+        const base = y - 12 * scale - i * h * 0.26;
+        const halfW = (36 - i * 9) * scale;
+        const top = base - h * 0.4;
+        ctx.fillStyle = '#166534';
+        ctx.beginPath();
+        ctx.moveTo(x - halfW, base);
+        ctx.lineTo(x, top);
+        ctx.lineTo(x + halfW, base);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(x - halfW * 0.5, top + h * 0.2);
+        ctx.lineTo(x, top);
+        ctx.lineTo(x + halfW * 0.5, top + h * 0.2);
+        ctx.lineTo(x + halfW * 0.15, top + h * 0.15);
+        ctx.lineTo(x - halfW * 0.2, top + h * 0.22);
+        ctx.closePath();
+        ctx.fill();
+    }
+}
+
+function drawSnowman(x, y, scale) {
+    const r = 15 * scale;
+    if (r < 2) return;
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = Math.max(0.5, 1.2 * scale);
+    [[0.9, 1], [2.3, 0.72], [3.35, 0.5]].forEach(([up, size]) => {
+        ctx.beginPath();
+        ctx.arc(x, y - r * up, r * size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    });
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(x, y - r * 3.4, r * 0.55, r * 0.16);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(x - r * 0.55, y - r * 3.85, r * 1.1, r * 0.16);
+    ctx.fillRect(x - r * 0.35, y - r * 4.4, r * 0.7, r * 0.6);
+}
+
+function drawDesertTent(x, y, scale) {
+    const w = 46 * scale;
+    if (w < 4) return;
+    ctx.fillStyle = 'rgba(253, 186, 116, 0.16)';
+    ctx.beginPath();
+    ctx.arc(x, y - w * 0.4, w * 1.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath();
+    ctx.moveTo(x - w, y);
+    ctx.lineTo(x, y - w * 1.25);
+    ctx.lineTo(x + w, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.32, y);
+    ctx.lineTo(x, y - w * 0.85);
+    ctx.lineTo(x + w * 0.32, y);
+    ctx.closePath();
+    ctx.fill();
+}
+
+const TALL_SCENERY = { coast: drawPalmTree, desert: drawCactus, volcano: drawVolcanoCone, night: drawStreetLamp, winter: drawSnowyFir, dunes: drawCactus };
 const LOW_SCENERY = {
     coast: drawBush,
     desert: (x, y, scale) => drawRock(x, y, scale, '#92400e'),
     volcano: (x, y, scale) => drawRock(x, y, scale, '#0c0a09', '#f97316'),
-    night: drawBush
+    night: drawBush,
+    winter: drawSnowman,
+    dunes: drawDesertTent
 };
 
 function drawEntity(x, y, scale, type) {
@@ -412,6 +498,60 @@ function drawEntity(x, y, scale, type) {
         ctx.fill();
         ctx.strokeStyle = '#6366f1';
         ctx.lineWidth = 2 * scale;
+        ctx.stroke();
+    } else if (type === 'puddle') {
+        const icy = activeLevelCfg.zone === 'winter';
+        ctx.fillStyle = icy ? '#bae6fd' : '#0ea5e9';
+        ctx.beginPath();
+        ctx.ellipse(0, -1 * scale, size * 1.05, size * 0.36, 0, 0, Math.PI * 2);
+        ctx.ellipse(size * 0.5, -4 * scale, size * 0.55, size * 0.24, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = icy ? '#f8fafc' : '#bae6fd';
+        ctx.lineWidth = Math.max(1, 2.5 * scale);
+        ctx.beginPath();
+        ctx.ellipse(-size * 0.2, -2 * scale, size * 0.45, size * 0.14, 0, Math.PI, Math.PI * 1.8);
+        ctx.stroke();
+    } else if (type === 'ramp') {
+        ctx.fillStyle = '#9a3412';
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.95, size * 0.15);
+        ctx.lineTo(-size * 0.8, -size * 0.75);
+        ctx.lineTo(size * 0.8, -size * 0.75);
+        ctx.lineTo(size * 0.95, size * 0.15);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fb923c';
+        ctx.fillRect(-size * 0.8, -size * 0.85, size * 1.6, size * 0.14);
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = Math.max(1.5, size * 0.13);
+        ctx.beginPath();
+        for (const up of [-0.05, -0.38]) {
+            ctx.moveTo(-size * 0.4, size * up);
+            ctx.lineTo(0, size * (up - 0.24));
+            ctx.lineTo(size * 0.4, size * up);
+        }
+        ctx.stroke();
+    } else if (type === 'feather') {
+        ctx.translate(0, -size * 0.7 + Math.sin(animTime * 0.006) * 7 * scale);
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.42)';
+        ctx.beginPath();
+        ctx.arc(0, 0, size * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1, 2.5 * scale);
+        ctx.stroke();
+        ctx.rotate(0.6);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(0, size * 0.4);
+        ctx.quadraticCurveTo(-size * 0.42, -size * 0.1, 0, -size * 0.6);
+        ctx.quadraticCurveTo(size * 0.42, -size * 0.1, 0, size * 0.4);
+        ctx.fill();
+        ctx.strokeStyle = '#7e22ce';
+        ctx.lineWidth = Math.max(1, 2 * scale);
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.45);
+        ctx.lineTo(0, size * 0.62);
         ctx.stroke();
     } else if (type === 'burger') {
         const bob = Math.sin(animTime * 0.008) * 5 * scale;
@@ -609,10 +749,10 @@ function drawEntity(x, y, scale, type) {
 }
 
 // --- ROTES AUTO & DER EXTREM DICKE BOB AUF DEM DACH ---
-function drawCitroenAmi2024(activeCar) {
+function drawCitroenAmi2024(activeCar, groundOffset) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath();
-    ctx.ellipse(0, 16, 74, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 16 + groundOffset, 74, 18, 0, 0, Math.PI * 2);
     ctx.fill();
 
     const wheelPositions = [-62, 62];
@@ -700,9 +840,43 @@ function drawCitroenAmi2024(activeCar) {
     }
 }
 
+// Große Räder, Triebwerk und Eistüte liegen hinter der Karosserie
+function drawCarBackParts(style) {
+    if (style === 'monster') {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(-112, -22, 42, 48, 12);
+        ctx.roundRect(70, -22, 42, 48, 12);
+        ctx.fill();
+        ctx.fillStyle = '#475569';
+        for (const x of [-112, 70]) for (let y = -16; y < 24; y += 10) ctx.fillRect(x + 4, y, 34, 4);
+    } else if (style === 'rocket') {
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.moveTo(-94, 4);
+        ctx.lineTo(-84, -64);
+        ctx.lineTo(-58, -34);
+        ctx.moveTo(94, 4);
+        ctx.lineTo(84, -64);
+        ctx.lineTo(58, -34);
+        ctx.fill();
+        if (gameState !== 'PLAYING') return;
+        const flame = 16 + Math.sin(animTime * 0.04) * 5;
+        for (const [color, size] of [['#f97316', 1], ['#fef08a', 0.55]]) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(-13 * size, 14);
+            ctx.lineTo(0, 14 + flame * size * 1.6);
+            ctx.lineTo(13 * size, 14);
+            ctx.fill();
+        }
+    }
+}
+
 function drawCarAndLeonard() {
     const carX = getRoadXAtZ(PLAYER_Z, player.x);
-    const carY = getScreenYAtZ(PLAYER_Z) + player.bounceY;
+    const lift = getJumpHeight();
+    const carY = getScreenYAtZ(PLAYER_Z) + player.bounceY - lift;
     // Auch die Höhe berücksichtigen: im Querformat verdeckte Bob sonst das HUD
     const baseScale = Math.min(1.25, Math.max(0.75, view.w / 620), Math.max(0.5, view.h / 720));
 
@@ -719,7 +893,7 @@ function drawCarAndLeonard() {
 
     const activeCar = getActiveCar();
     if (activeCar.id === 'ami2024') {
-        drawCitroenAmi2024(activeCar);
+        drawCitroenAmi2024(activeCar, lift / baseScale);
         ctx.restore();
         drawCarEffects(carX, carY, baseScale);
         return;
@@ -727,8 +901,10 @@ function drawCarAndLeonard() {
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.beginPath();
-    ctx.ellipse(0, 16, 105, 22, 0, 0, Math.PI * 2);
+    // Der Schatten bleibt beim Sprung am Boden
+    ctx.ellipse(0, 16 + lift / baseScale, 105 - lift * 0.35, 22 - lift * 0.08, 0, 0, Math.PI * 2);
     ctx.fill();
+    drawCarBackParts(activeCar.style);
 
     ctx.fillStyle = '#111827';
     ctx.beginPath();
@@ -909,6 +1085,42 @@ function drawCarAndLeonard() {
         ctx.beginPath();
         ctx.arc(0, -11, 6, 0, Math.PI * 2);
         ctx.fill();
+    }
+
+    if (carStyle === 'icecream') {
+        ctx.fillStyle = '#a7f3d0';
+        for (let x = -78; x < 78; x += 26) ctx.fillRect(x, -21, 13, 26);
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.moveTo(-8, -10);
+        ctx.lineTo(8, -10);
+        ctx.lineTo(0, 7);
+        ctx.fill();
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.arc(0, -13, 9, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (carStyle === 'monster') {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-40, -4, 80, 6);
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        for (let x = -36; x < 36; x += 12) {
+            ctx.moveTo(x, -16);
+            ctx.lineTo(x + 6, -5);
+            ctx.lineTo(x + 12, -16);
+        }
+        ctx.fill();
+    } else if (carStyle === 'rocket') {
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(-7, -42, 14, 46);
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(0, -7, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 3;
+        ctx.stroke();
     }
 
     if (gameState !== 'FALLING') {
@@ -1137,6 +1349,48 @@ function drawLeonardBody(x, y, isPanicking) {
         ctx.stroke();
     }
 
+    if (skin.accessory === 'chefHat') {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(-11, headY - 31, 10, 0, Math.PI * 2);
+        ctx.arc(11, headY - 31, 10, 0, Math.PI * 2);
+        ctx.arc(0, headY - 36, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-16, headY - 28, 32, 15);
+        ctx.strokeRect(-16, headY - 19, 32, 6);
+    }
+
+    if (skin.accessory === 'wizardHat') {
+        ctx.fillStyle = '#4c1d95';
+        ctx.beginPath();
+        ctx.ellipse(0, headY - 13, 30, 7, 0, 0, Math.PI * 2);
+        ctx.moveTo(-18, headY - 14);
+        ctx.quadraticCurveTo(-6, headY - 34, 8, headY - 58);
+        ctx.quadraticCurveTo(8, headY - 32, 18, headY - 14);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-17, headY - 20, 33, 4);
+        ctx.beginPath();
+        ctx.arc(3, headY - 34, 3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (skin.accessory === 'santaHat') {
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(-19, headY - 13);
+        ctx.quadraticCurveTo(0, headY - 48, 25, headY - 26);
+        ctx.quadraticCurveTo(14, headY - 28, 19, headY - 13);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(-22, headY - 18, 44, 9, 4);
+        ctx.arc(26, headY - 24, 6, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
     if (skin.accessory === 'helmet') {
         ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 3.5;
@@ -1214,6 +1468,39 @@ function drawParticlesAndText() {
     ctx.globalAlpha = 1.0;
 }
 
+// Schneefall im Winter, treibender Sand in der Nachtwüste (Richtung = Wind)
+function drawWeather() {
+    const zone = activeLevelCfg.zone;
+    const w = view.w;
+    const h = view.h;
+    if (zone === 'winter') {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.beginPath();
+        for (let i = 0; i < 46; i++) {
+            const depth = 0.5 + (i % 5) * 0.2;
+            const y = ((i * 0.7549 + animTime * 0.00014 * depth) % 1) * h;
+            const x = ((i * 0.5698 + Math.sin(animTime * 0.0008 + i) * 0.02 - road.curve * 0.05 + 1) % 1) * w;
+            ctx.moveTo(x + depth * 2, y);
+            ctx.arc(x, y, depth * 2, 0, Math.PI * 2);
+        }
+        ctx.fill();
+    } else if (zone === 'dunes' && Math.abs(road.wind) > 0.05) {
+        const strength = Math.min(1, Math.abs(road.wind));
+        const dir = Math.sign(road.wind);
+        ctx.strokeStyle = `rgba(253, 230, 190, ${(0.5 * strength).toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 26; i++) {
+            const run = (i * 0.7549 + animTime * 0.0011 * (0.7 + (i % 4) * 0.2)) % 1;
+            const x = (dir > 0 ? run : 1 - run) * (w + 120) - 60;
+            const y = h * (0.3 + ((i * 0.5698) % 1) * 0.68);
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - dir * (30 + 45 * strength), y + 3);
+        }
+        ctx.stroke();
+    }
+}
+
 function drawSpeedLines() {
     const speedRatio = Math.max(0, (player.speed - player.baseSpeed) / Math.max(1, player.maxSpeed - player.baseSpeed));
     const boostActive = gameState === 'PLAYING' && leonard.fartBoostTimer > 0;
@@ -1229,7 +1516,7 @@ function drawSpeedLines() {
     ctx.lineWidth = boostActive ? 2.5 : 1.5;
 
     for (let i = 0; i < lineCount; i++) {
-        const seed = ((animTime * 0.0022 + i * 0.381966) % 1);
+        const seed = ((animTime * 0.0022 + i * 0.569866) % 1);
         const isLeft = i % 2 === 0;
         const xBase = isLeft ? w * (0.04 + (i % 5) * 0.04) : w * (0.96 - (i % 5) * 0.04);
         const yStart = h * seed;
